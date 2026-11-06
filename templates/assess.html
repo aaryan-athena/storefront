@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% from "_macros.html" import option_cards, select %}
+{% block title %}Eligibility assessment · Storefront{% endblock %}
+
+{% block body %}
+{# ===================== VIEW 1: QUESTIONNAIRE (3-step wizard) ===================== #}
+<div class="view" data-view="form">
+  <div class="progress-bar" role="progressbar" aria-label="Questions answered"
+       aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="sf-progress">
+    <div class="progress-bar-fill" id="sf-progress-fill"></div>
+  </div>
+
+  <header class="header-band header-band--assess">
+    <div class="header-inner">
+      <div class="assess-head">
+        <div>
+          <p class="eyebrow">Eligibility assessment</p>
+          <h1 class="header-title header-title--gold">Tell us about your business</h1>
+        </div>
+        <p class="header-progress-text" id="sf-progress-text" aria-live="polite">0 of 10 questions answered</p>
+      </div>
+      <ol class="stepper" id="sf-stepper">
+        <li data-step-ind="1"><button type="button" data-goto="1"><span class="step-dot">1</span><span class="step-name">Your business</span></button></li>
+        <li data-step-ind="2"><button type="button" data-goto="2"><span class="step-dot">2</span><span class="step-name">Premises &amp; owner</span></button></li>
+        <li data-step-ind="3"><button type="button" data-goto="3"><span class="step-dot">3</span><span class="step-name">Use of funds</span></button></li>
+      </ol>
+    </div>
+  </header>
+
+  <main class="main-column" id="main" tabindex="-1">
+    <div class="error-summary" id="sf-errors" role="alert" tabindex="-1" hidden>
+      <p class="error-summary-heading">Please correct the following</p>
+      <ul class="error-summary-list" id="sf-error-list"></ul>
+    </div>
+
+    <form id="sf-form" novalidate autocomplete="off">
+      {# ---------- STEP 1 ---------- #}
+      <section class="wizard-step" data-step="1" aria-labelledby="sec-1">
+        <div class="section-heading-wrap"><h2 class="section-heading" id="sec-1">Step 1 of 3 &middot; Your business</h2></div>
+
+        <fieldset class="question-block" id="q-org_type">
+          <legend class="question-label">Legal structure</legend>
+          {{ option_cards("org_type", form.org_types) }}
+        </fieldset>
+
+        <div class="question-block" id="q-sector">
+          <label class="question-label" for="sector">Principal activity</label>
+          <div class="field-gap">{{ select("sector", form.sectors) }}</div>
+        </div>
+
+        <div class="question-block" id="q-fsa">
+          <label class="question-label" for="fsa">Postal code, first three characters</label>
+          <p class="hint-text" id="fsa-hint">For example M5V or K1A. This determines the municipality and region.</p>
+          <input class="text-input text-input--fsa" type="text" id="fsa" name="fsa" maxlength="3"
+                 autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="fsa-hint fsa-feedback">
+          <p class="postal-feedback" id="fsa-feedback" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="side-by-side-row">
+          <div class="question-block" id="q-year_started">
+            <label class="question-label" for="year_started">Year the business commenced operations</label>
+            <div class="field-gap">
+              <input class="number-input" type="number" id="year_started" name="year_started"
+                     min="1800" max="{{ current_year }}" inputmode="numeric" placeholder="{{ current_year }}">
+            </div>
+          </div>
+          <div class="question-block" id="q-fte">
+            <label class="question-label" for="fte">Number of people working in the business, including the owner</label>
+            <p class="hint-text" id="fte-hint">Express part-time staff as full-time equivalents. A sole proprietor working alone counts as one.</p>
+            <input class="number-input" type="number" id="fte" name="fte" min="1" inputmode="numeric" aria-describedby="fte-hint">
+          </div>
+        </div>
+
+        <div class="question-block" id="q-revenue_band">
+          <label class="question-label" for="revenue_band">Approximate annual revenue</label>
+          <div class="field-gap">{{ select("revenue_band", form.revenue_bands) }}</div>
+        </div>
+
+        <div class="step-nav">
+          <span></span>
+          <button class="submit-button" type="button" data-next>Continue <span class="btn-arrow" aria-hidden="true">&rarr;</span></button>
+        </div>
+      </section>
+
+      {# ---------- STEP 2 ---------- #}
+      <section class="wizard-step" data-step="2" aria-labelledby="sec-2" hidden>
+        <div class="section-heading-wrap"><h2 class="section-heading" id="sec-2">Step 2 of 3 &middot; Premises &amp; owner</h2></div>
+
+        <fieldset class="question-block" id="q-premises">
+          <legend class="question-label">Premises</legend>
+          {{ option_cards("premises", form.premises) }}
+        </fieldset>
+
+        <fieldset class="question-block" id="q-owns_building">
+          <legend class="question-label">Does the business own its building?</legend>
+          <p class="hint-text">Certain municipal programs are available only to property owners.</p>
+          {{ option_cards("owns_building", {"yes": "Yes", "no": "No; the business leases or has no premises"}, layout="grid-2") }}
+        </fieldset>
+
+        <fieldset class="question-block" id="q-owner_age">
+          <legend class="question-label">Age of the principal owner</legend>
+          {{ option_cards("owner_age", form.age_bands, layout="row-4") }}
+        </fieldset>
+
+        <div class="question-block">
+          <label class="option-card option-card--inline">
+            <input type="checkbox" id="student" name="student" value="yes">
+            <span class="indicator indicator--checkbox" aria-hidden="true"></span>
+            <span class="option-card-label">The owner is a full-time student</span>
+          </label>
+        </div>
+
+        <fieldset class="question-block" id="q-ownership">
+          <legend class="question-label">Ownership characteristics <span class="optional">(optional)</span></legend>
+          <p class="hint-text">Certain programs are reserved for particular categories of owner.</p>
+          {{ option_cards("ownership", form.ownership, kind="checkbox", layout="grid-2") }}
+        </fieldset>
+
+        <div class="step-nav">
+          <button class="back-button" type="button" data-prev><span aria-hidden="true">&larr;</span> Back</button>
+          <button class="submit-button" type="button" data-next>Continue <span class="btn-arrow" aria-hidden="true">&rarr;</span></button>
+        </div>
+      </section>
+
+      {# ---------- STEP 3 ---------- #}
+      <section class="wizard-step" data-step="3" aria-labelledby="sec-3" hidden>
+        <div class="section-heading-wrap"><h2 class="section-heading" id="sec-3">Step 3 of 3 &middot; Use of funds</h2></div>
+
+        <fieldset class="question-block" id="q-expenses">
+          <legend class="question-label">Categories of expenditure under consideration</legend>
+          <p class="hint-text">Select all that apply. Most programs fund only specific categories of cost, so this question has the greatest effect on the result.</p>
+          {{ option_cards("expenses", form.expenses, kind="checkbox", layout="grid-2") }}
+        </fieldset>
+
+        <div class="review-card" id="sf-review" aria-live="polite"></div>
+
+        <div class="step-nav">
+          <button class="back-button" type="button" data-prev><span aria-hidden="true">&larr;</span> Back</button>
+          <button class="submit-button submit-button--gold" type="submit" id="sf-go">Assess eligibility</button>
+        </div>
+      </section>
+
+      <div class="form-foot">
+        <p class="review-meta">Compared against {{ program_count }} programs &middot; rules last reviewed {{ data_current_as_of }} &middot; answers not stored.</p>
+        <button class="text-button" type="button" id="sf-reset">Clear answers</button>
+      </div>
+    </form>
+  </main>
+</div>
+
+{# ===================== VIEW 2: RESULTS (filled by storefront.js) ===================== #}
+<div class="view" data-view="results" hidden>
+  <header class="header-band header-band--results">
+    <div class="header-inner">
+      <p class="eyebrow">Your results</p>
+      <h1 class="header-title header-title--count" id="sf-count" tabindex="-1"></h1>
+      <p class="header-subtitle header-subtitle--wide" id="sf-sub"></p>
+    </div>
+  </header>
+  <main class="main-column main-column--results">
+    <p class="geo-note" id="sf-loc"></p>
+    <div class="action-links-wrap no-print">
+      <a class="action-link" href="#" data-route="form">Revise the answers</a>
+      <button class="action-link" type="button" id="sf-print">Print or save this list</button>
+      <a class="action-link" href="{{ url_for('programs') }}">Browse all programs</a>
+    </div>
+
+    <div class="summary-tiles" id="sf-tiles"></div>
+
+    <div class="notice-box">
+      An eligible result indicates that the answers provided are consistent with the program's published
+      criteria. It is not a determination of entitlement. Nearly every program requires an application or
+      a tax filing, and criteria change without notice; consult the program's own page before committing time.
+    </div>
+
+    <div class="chip-group results-filters no-print" id="sf-filters" role="group" aria-label="Filter results" hidden>
+      <button type="button" class="chip is-on" data-rfilter="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-rfilter="accepting" aria-pressed="false">Accepting now</button>
+      <button type="button" class="chip" data-rfilter="grant" aria-pressed="false">Grants &amp; credits</button>
+      <button type="button" class="chip" data-rfilter="loan" aria-pressed="false">Loans</button>
+    </div>
+
+    <div id="sf-results-body"></div>
+    <p class="final-footnote" id="sf-footer"></p>
+  </main>
+</div>
+
+<template id="tpl-check-icon">
+  <svg class="check-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0z"/></svg>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.STOREFRONT = {
+    programCount: {{ program_count }},
+    currentYear: {{ current_year }},
+    labels: {
+      org_type: {{ form.org_types | tojson }},
+      sector: {{ form.sectors | tojson }},
+      revenue_band: {{ form.revenue_bands | tojson }},
+      premises: {{ form.premises | tojson }},
+      owner_age: {{ form.age_bands | tojson }},
+      expenses: {{ form.expenses | tojson }}
+    },
+    methodologyUrl: "{{ url_for('methodology') }}"
+  };
+</script>
+<script src="{{ url_for('static', filename='js/storefront.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Storefront · Find the Ontario funding your business qualifies for{% endblock %}
+
+{% block body %}
+<main id="main" tabindex="-1">
+
+  {# ============ HERO ============ #}
+  <section class="hero">
+    <div class="hero-grid-bg" aria-hidden="true"></div>
+    <svg class="hero-rings" viewBox="0 0 600 600" aria-hidden="true">
+      <circle cx="300" cy="300" r="290" />
+      <circle cx="300" cy="300" r="220" />
+      <circle cx="300" cy="300" r="150" />
+    </svg>
+
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow anim-rise" style="--d:0">For Ontario small businesses</p>
+        <h1 class="hero-title anim-rise" style="--d:1">
+          Find the public funding your business <em>already qualifies for.</em>
+        </h1>
+        <p class="hero-lede anim-rise" style="--d:2">
+          Answer ten plain-language questions. Storefront checks them against the published rules of
+          <strong>{{ stats.programs }} municipal, provincial and federal programs</strong> and tells you
+          which fit, why, and which are worth your time first.
+        </p>
+        <div class="hero-actions anim-rise" style="--d:3">
+          <a class="btn btn-gold btn-lg" href="{{ url_for('assess') }}">Check my eligibility <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+          <a class="btn btn-ghost btn-lg" href="{{ url_for('programs') }}">Browse all {{ stats.programs }} programs</a>
+        </div>
+        <ul class="hero-trust anim-rise" style="--d:4">
+          <li>Free</li><li>No account</li><li>About 3 minutes</li><li>Answers not stored</li>
+        </ul>
+      </div>
+
+      {# Animated preview of a results screen #}
+      <div class="hero-visual anim-rise" style="--d:2" aria-hidden="true">
+        <div class="float-chip chip-postal">
+          <span class="chip-check">&#10003;</span> P3A &middot; Greater Sudbury, Northern Ontario
+        </div>
+        <div class="preview-card">
+          <div class="preview-head">
+            <span class="preview-kicker">Your results</span>
+            <span class="preview-count"><span data-count="14">14</span> eligible programs</span>
+            <div class="preview-bar"><span></span></div>
+          </div>
+          <ul class="preview-list">
+            <li style="--i:0">
+              <span class="ptag ptag-open">Accepting applications</span>
+              <span class="pname">Rural Ontario Development Program</span>
+              <span class="pmeta">35% of costs, up to $10,000 &middot; ~15 hrs</span>
+            </li>
+            <li style="--i:1">
+              <span class="ptag ptag-rolling">Any time</span>
+              <span class="pname">Community Improvement Plan grants</span>
+              <span class="pmeta">50% of facade costs &middot; ~15 hrs</span>
+            </li>
+            <li style="--i:2">
+              <span class="ptag ptag-unknown">Next cohort</span>
+              <span class="pname">Starter Company Plus</span>
+              <span class="pmeta">Up to $5,000 with mentoring &middot; ~25 hrs</span>
+            </li>
+            <li style="--i:3">
+              <span class="ptag ptag-loan">Loan: repayable</span>
+              <span class="pname">BDC Small Business Loan</span>
+              <span class="pmeta">Up to $100,000 &middot; ~6 hrs</span>
+            </li>
+          </ul>
+        </div>
+        <div class="float-chip chip-why">
+          <span class="why-title">Why it matches</span>
+          <span>&#10003; Outside large urban centres</span>
+          <span>&#10003; 4 staff, within the limit of 21</span>
+        </div>
+      </div>
+    </div>
+
+    <a class="scroll-cue" href="#stats" aria-label="Scroll to learn more"><span></span></a>
+  </section>
+
+  {# ============ STATS ============ #}
+  <section class="stats-band" id="stats">
+    <div class="wide-inner stats-grid">
+      <div class="stat" data-reveal>
+        <span class="stat-num" data-count="{{ stats.programs }}">{{ stats.programs }}</span>
+        <span class="stat-label">programs checked on every assessment</span>
+      </div>
+      <div class="stat" data-reveal style="--d:1">
+        <span class="stat-num" data-count="3">3</span>
+        <span class="stat-label">levels of government, plus non-profit and private lenders</span>
+      </div>
+      <div class="stat" data-reveal style="--d:2">
+        <span class="stat-num" data-count="{{ stats.non_repayable }}">{{ stats.non_repayable }}</span>
+        <span class="stat-label">grants, credits and rebates you don't pay back</span>
+      </div>
+      <div class="stat" data-reveal style="--d:3">
+        <span class="stat-num" data-count="{{ stats.open_now }}">{{ stats.open_now }}</span>
+        <span class="stat-label">accepting applications or claims right now</span>
+      </div>
+    </div>
+  </section>
+
+  {# ============ SOURCES MARQUEE ============ #}
+  <section class="marquee" aria-label="Program sources">
+    <p class="marquee-label">Programs from</p>
+    <div class="marquee-track">
+      {% set sources = ["City of Toronto", "Government of Ontario", "Government of Canada", "FedDev Ontario", "FedNor", "Northern Ontario Heritage Fund", "Business Development Bank of Canada", "Ontario Creates", "Canada Revenue Agency", "Save on Energy", "Mitacs", "Futurpreneur", "Bioenterprise Canada", "Ontario Trillium Foundation", "Ottawa Tourism", "Community Futures Ontario"] %}
+      {% for _ in range(2) %}
+      <ul {% if loop.index == 2 %}aria-hidden="true"{% endif %}>
+        {% for s in sources %}<li>{{ s }}</li>{% endfor %}
+      </ul>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# ============ HOW IT WORKS ============ #}
+  <section class="section" id="how">
+    <div class="wide-inner">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow eyebrow-dark">How it works</p>
+        <h2 class="display">Three minutes from question to shortlist.</h2>
+      </header>
+      <ol class="steps">
+        <li class="step-card" data-reveal>
+          <span class="step-num">01</span>
+          <h3>Describe your business</h3>
+          <p>Legal structure, sector, the first three characters of your postal code, size and revenue. No names, no documents.</p>
+        </li>
+        <li class="step-card" data-reveal style="--d:1">
+          <span class="step-num">02</span>
+          <h3>Tell us what the money is for</h3>
+          <p>Equipment, hiring, a new storefront, research, exporting. Most programs only fund specific costs, so this matters most.</p>
+        </li>
+        <li class="step-card" data-reveal style="--d:2">
+          <span class="step-num">03</span>
+          <h3>Get a ranked shortlist</h3>
+          <p>Every match explains why it fits, what to confirm first, and roughly how many hours an application takes.</p>
+        </li>
+      </ol>
+      <div class="steps-line" data-reveal aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  {# ============ FEATURES ============ #}
+  <section class="section section-cream">
+    <div class="wide-inner">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow eyebrow-dark">Why Storefront</p>
+        <h2 class="display">Built like a public service, not a lead-generation funnel.</h2>
+      </header>
+      <div class="feature-grid">
+        {% set features = [
+          ("check", "Every match is explained", "You see exactly which of your answers satisfied each rule, so you can judge the fit yourself."),
+          ("scale", "Ranked by value per hour", "Typical amount × likelihood of success ÷ hours to apply. The best use of your time rises to the top."),
+          ("pin", "Postal-code aware", "Your three-character postal prefix places you in the right city, region and rural or urban stream."),
+          ("flag", "Grants before loans", "Non-repayable support comes first; public loans and private lenders are clearly labelled as repayable."),
+          ("clock", "Honest about timing", "Programs that fit but are closed right now are listed separately so you can plan for the next intake."),
+          ("lock", "Private by design", "No sign-up and nothing stored. Your answers are evaluated once to produce your list, then discarded."),
+        ] %}
+        {% for icon, title, text in features %}
+        <article class="feature" data-reveal style="--d:{{ loop.index0 % 3 }}">
+          <span class="feature-icon" aria-hidden="true">
+            {% if icon == "check" %}<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            {% elif icon == "scale" %}<svg viewBox="0 0 24 24"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8"/></svg>
+            {% elif icon == "pin" %}<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+            {% elif icon == "flag" %}<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>
+            {% elif icon == "clock" %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            {% else %}<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>{% endif %}
+          </span>
+          <h3>{{ title }}</h3>
+          <p>{{ text }}</p>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# ============ COVERAGE ============ #}
+  <section class="section">
+    <div class="wide-inner coverage">
+      <div class="coverage-copy" data-reveal>
+        <p class="eyebrow eyebrow-dark">Coverage</p>
+        <h2 class="display">From a Toronto patio grant to a Northern Ontario expansion fund.</h2>
+        <p class="body-lg">Storefront covers City of Toronto incentives, Ottawa and other municipal programs, province-wide and regional
+          Ontario funds, federal programs and tax credits, and the main public and private lenders, for {{ stats.sectors }} kinds of business.</p>
+        <a class="text-cta" href="{{ url_for('programs') }}">Explore the full catalogue <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="coverage-bars" data-reveal style="--d:1">
+        {% set maxv = [stats.municipal, stats.provincial, stats.federal, stats.other] | max %}
+        {% for label, v in [("Municipal", stats.municipal), ("Provincial", stats.provincial), ("Federal", stats.federal), ("Non-profit & private", stats.other)] %}
+        <div class="bar-row">
+          <div class="bar-top"><span>{{ label }}</span><strong data-count="{{ v }}">{{ v }}</strong></div>
+          <div class="bar"><span style="--w:{{ (v / maxv * 100) | round(1) }}%; --d:{{ loop.index0 }}"></span></div>
+        </div>
+        {% endfor %}
+        <p class="bar-note">Programs by level of government</p>
+      </div>
+    </div>
+  </section>
+
+  {# ============ FAQ ============ #}
+  <section class="section section-cream" id="faq">
+    <div class="narrow-inner">
+      <header class="section-head section-head-center" data-reveal>
+        <p class="eyebrow eyebrow-dark">Questions</p>
+        <h2 class="display">Good to know before you start.</h2>
+      </header>
+      <div class="faq" data-reveal>
+        {% set faqs = [
+          ("Does an eligible result mean I'll get the money?", "No. It means your answers are consistent with the program's published criteria. Nearly every program still needs an application or a tax filing, and some have budget caps or competitive review. Each result lists what to confirm before you apply."),
+          ("What happens to my answers?", "They're sent once to evaluate the rules and produce your list, then discarded. Nothing is saved on our side and there's no account. Your browser keeps them in this tab only, so a reload doesn't lose your progress."),
+          ("How current is the program information?", "Program rules were last reviewed on " ~ data_current_as_of ~ ". Intake windows open and close often, so always check the program's own page, which is linked from every result."),
+          ("Why are loans listed separately?", "Loans must be repaid, usually with interest, so they're shown after grants, tax credits and rebates and clearly labelled. Private bank loans are listed last."),
+          ("My business isn't in Toronto. Is this still useful?", "Yes. Provincial and federal programs apply across Ontario, and regional funds cover Eastern, Southwestern and Northern Ontario and rural communities. Your postal code routes you to the right ones."),
+        ] %}
+        {% for q, a in faqs %}
+        <details class="faq-item">
+          <summary><span>{{ q }}</span><span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>{{ a }}</p></div>
+        </details>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# ============ FINAL CTA ============ #}
+  <section class="cta-band">
+    <div class="cta-inner" data-reveal>
+      <h2 class="display display-light">See what your business qualifies for.</h2>
+      <p>Ten questions. {{ stats.programs }} programs. A shortlist ranked by what's worth your time.</p>
+      <a class="btn btn-gold btn-lg" href="{{ url_for('assess') }}">Start the assessment <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </section>
+</main>
+{% endblock %}

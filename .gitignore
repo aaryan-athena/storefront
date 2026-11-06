@@ -1,0 +1,17 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local reference material (not part of the deployed app)
+design/
+storefront.py
+
+# Environment and editor files
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

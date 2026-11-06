@@ -1,0 +1,27 @@
+{# Option cards: a real radio/checkbox inside a card-shaped label, styled per the design. #}
+{% macro option_cards(name, vocab, kind="radio", layout="stack") -%}
+<div class="option-cards option-cards--{{ layout }}">
+  {%- for value, label in vocab.items() %}
+  <label class="option-card">
+    <input type="{{ kind }}" name="{{ name }}" value="{{ value }}">
+    <span class="indicator indicator--{{ kind }}" aria-hidden="true"></span>
+    <span class="option-card-label">{{ label }}</span>
+  </label>
+  {%- endfor %}
+</div>
+{%- endmacro %}
+
+{% macro select(id, vocab, placeholder="Select") -%}
+<select class="dropdown-select" id="{{ id }}" name="{{ id }}">
+  <option value="">{{ placeholder }}</option>
+  {%- for value, label in vocab.items() %}
+  <option value="{{ value }}">{{ label }}</option>
+  {%- endfor %}
+</select>
+{%- endmacro %}
+
+{% macro section_heading(text, tag="h2") -%}
+<div class="section-heading-wrap">
+  <{{ tag }} class="section-heading">{{ text }}</{{ tag }}>
+</div>
+{%- endmacro %}

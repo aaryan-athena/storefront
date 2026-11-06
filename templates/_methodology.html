@@ -1,0 +1,66 @@
+{% from "_macros.html" import section_heading %}
+<header class="page-hero">
+  <div class="wide-inner narrow-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Methodology</p>
+    <h1 class="page-title anim-rise" style="--d:1">How programs are evaluated, filtered, and ordered.</h1>
+  </div>
+</header>
+<main class="main-column main-column--doc" id="main" tabindex="-1">
+  <p class="back-row">
+    <a class="action-link" href="{{ url_for('assess') }}#results">&larr; Back to the assessment</a>
+  </p>
+
+  <div class="notice-box" data-reveal>
+    Storefront uses a deterministic scoring formula to rank eligible programs. Your responses are
+    evaluated to produce the list and are not stored.
+  </div>
+
+  {{ section_heading("Ranking formula") }}
+  <p class="lede" data-reveal>
+    Programs are ordered by estimated expected value relative to application effort. Grants and
+    non-repayable contributions appear ahead of repayable public loans and private commercial financing.
+  </p>
+
+  <figure class="formula-box" data-reveal aria-label="Score equals typical funding amount times application success rate, divided by estimated application hours">
+    <figcaption class="formula-caption">Expected value score</figcaption>
+    <div class="formula">
+      <span class="formula-lhs">Score =</span>
+      <span class="formula-frac">
+        <span class="formula-num">Typical Funding Amount &times; Application Success Rate</span>
+        <span class="formula-den">Estimated Application Hours</span>
+      </span>
+    </div>
+  </figure>
+
+  {{ section_heading("Variables explained") }}
+  <dl class="variables" data-reveal>
+    <div class="variable-row">
+      <dt>Typical Funding Amount</dt>
+      <dd>The median disbursed funding amount or maximum grant cap available for the applicant's business profile and expense categories.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Success Rate</dt>
+      <dd>The estimated proportion of complete, eligible applications that receive funding based on historical intake outcomes and allocated budget caps.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Application Hours</dt>
+      <dd>Estimated time required to assemble documentation, draft proposals, obtain quotes, and complete filing requirements.</dd>
+    </div>
+  </dl>
+
+  {{ section_heading("Eligibility filtering") }}
+  <p class="lede" data-reveal>
+    Before ranking, every program's published criteria are tested against user responses. A program
+    only appears in results if all mandatory statutory, geographic, legal structure, employee count, and
+    premise conditions are met.
+  </p>
+  <p class="lede lede--muted" data-reveal>
+    When a program matches all criteria but has no open intake, it is placed in the "Consistent with
+    the answers, but closed at present" group at the bottom of the list.
+  </p>
+
+  <p class="final-footnote">
+    {{ program_count }} programs were reviewed. Program rules last reviewed {{ data_current_as_of }}.
+    <a class="inline-link" href="{{ url_for('programs') }}">Browse the catalogue</a>
+  </p>
+</main>

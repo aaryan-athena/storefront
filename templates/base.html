@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Storefront{% endblock %}</title>
+  <meta name="description" content="Find the public funding your Ontario business qualifies for. Storefront checks your answers against {{ program_count }} municipal, provincial and federal programs.">
+  <meta name="theme-color" content="#011F5B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23011F5B'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23BD9B60' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body class="page-{{ active or 'other' }}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <nav class="site-nav" id="site-nav" aria-label="Main">
+    <div class="nav-inner">
+      <a class="brand" href="{{ url_for('landing') }}" aria-label="Storefront home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-name">Storefront</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="nav-links" id="nav-links">
+        <a href="{{ url_for('landing') }}#how">How it works</a>
+        <a href="{{ url_for('programs') }}" class="{{ 'is-active' if active == 'programs' }}" {% if active == 'programs' %}aria-current="page"{% endif %}>Programs</a>
+        <a href="{{ url_for('methodology') }}" class="{{ 'is-active' if active == 'methodology' }}" {% if active == 'methodology' %}aria-current="page"{% endif %}>Methodology</a>
+        <a href="{{ url_for('assess') }}" class="nav-cta {{ 'is-active' if active == 'assess' }}">Check eligibility <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </div>
+  </nav>
+
+  {% block body %}{% endblock %}
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="{{ url_for('landing') }}">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span class="brand-name">Storefront</span>
+        </a>
+        <p>An independent eligibility assessment for public funding programs available to businesses in Ontario.</p>
+        <p class="footer-meta">{{ program_count }} programs &middot; rules last reviewed {{ data_current_as_of }}</p>
+      </div>
+      <div class="footer-col">
+        <h2>Platform</h2>
+        <ul>
+          <li><a href="{{ url_for('assess') }}">Check eligibility</a></li>
+          <li><a href="{{ url_for('programs') }}">Program catalogue</a></li>
+          <li><a href="{{ url_for('methodology') }}">Methodology</a></li>
+          <li><a href="{{ url_for('landing') }}#faq">Questions</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Official sources</h2>
+        <ul>
+          <li><a href="https://www.toronto.ca/business-economy/business-operation-growth/business-incentives/" target="_blank" rel="noopener">City of Toronto incentives</a></li>
+          <li><a href="https://www.ontario.ca/page/available-funding-opportunities-ontario-government" target="_blank" rel="noopener">Ontario funding opportunities</a></li>
+          <li><a href="https://innovation.ised-isde.canada.ca/s/?language=en_CA" target="_blank" rel="noopener">Government of Canada business benefits</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-legal">
+      <p>Storefront is not affiliated with any government. Results indicate consistency with published criteria, not entitlement. Always confirm on the program's own page before applying.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

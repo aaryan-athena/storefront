@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Program catalogue · Storefront{% endblock %}
+
+{% block body %}
+<header class="page-hero">
+  <div class="wide-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Program catalogue</p>
+    <h1 class="page-title anim-rise" style="--d:1">Every program Storefront checks.</h1>
+    <p class="page-lede anim-rise" style="--d:2">{{ programs | length }} municipal, provincial, federal, non-profit and private programs, with their eligibility rules in plain language. Rules last reviewed {{ data_current_as_of }}.</p>
+  </div>
+</header>
+
+<main id="main" class="catalogue" tabindex="-1">
+  <div class="wide-inner">
+    <div class="cat-toolbar" id="cat-toolbar">
+      <label class="cat-search">
+        <span class="sr-only">Search programs</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input type="search" id="cat-q" placeholder="Search by name, funder or keyword" autocomplete="off">
+      </label>
+      <div class="chip-group" role="group" aria-label="Level of government">
+        <button type="button" class="chip is-on" data-filter="level" data-value="">All levels</button>
+        {% for k, v in levels.items() %}
+        <button type="button" class="chip" data-filter="level" data-value="{{ k }}">{{ v }}</button>
+        {% endfor %}
+      </div>
+      <div class="chip-group" role="group" aria-label="Type of support">
+        <button type="button" class="chip is-on" data-filter="kind" data-value="">All types</button>
+        {% for k, v in kinds.items() %}
+        <button type="button" class="chip" data-filter="kind" data-value="{{ k }}">{{ v }}</button>
+        {% endfor %}
+        <label class="switch">
+          <input type="checkbox" id="cat-open">
+          <span class="switch-track" aria-hidden="true"><span></span></span>
+          <span>Accepting now</span>
+        </label>
+      </div>
+      <p class="cat-count" aria-live="polite"><strong id="cat-count">{{ programs | length }}</strong> programs shown</p>
+    </div>
+
+    <div class="cat-grid" id="cat-grid">
+      {% for p in programs %}
+      <article class="cat-card" data-level="{{ p.level }}" data-kind="{{ p.kind }}" data-status="{{ p.status }}"
+               data-text="{{ (p.name ~ ' ' ~ p.body ~ ' ' ~ p.instrument ~ ' ' ~ (p.eligibility | join(' '))) | lower }}">
+        <div class="entry-tags-row">
+          <span class="status-tag tag-{{ p.status }}">{{ p.status_text }}</span>
+          <span class="soft-tag">{{ p.level_text }}</span>
+          <span class="soft-tag">{{ p.kind_text }}</span>
+        </div>
+        <h2 class="cat-name"><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.name }}</a></h2>
+        <p class="funding-body">{{ p.body }}</p>
+        <div class="cat-value">
+          <span class="fact-label">Value</span>
+          <span>{{ p.amount_text }}</span>
+        </div>
+        {% if p.eligibility %}
+        <details class="cat-rules">
+          <summary>Eligibility rules <span class="cat-rules-n">{{ p.eligibility | length }}</span></summary>
+          <ul>{% for e in p.eligibility %}<li>{{ e }}</li>{% endfor %}</ul>
+          {% if p.check_first %}
+          <p class="fact-label">Confirm before applying</p>
+          <ul class="cat-check">{% for c in p.check_first %}<li>{{ c }}</li>{% endfor %}</ul>
+          {% endif %}
+        </details>
+        {% endif %}
+        <div class="cat-foot">
+          <span>{{ p.instrument }} &middot; ~{{ p.effort_hours }} hrs</span>
+          <a class="program-external-link" href="{{ p.url }}" target="_blank" rel="noopener">Program page <span aria-hidden="true">&#8599;</span></a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="cat-empty" id="cat-empty" hidden>
+      <p class="display-sm">No programs match those filters.</p>
+      <button type="button" class="btn btn-outline" id="cat-reset">Clear filters</button>
+    </div>
+
+    <aside class="inline-cta" data-reveal>
+      <div>
+        <h2 class="display-sm">Skip the reading. Get your own shortlist.</h2>
+        <p>Answer ten questions and Storefront filters this catalogue down to the programs that fit your business.</p>
+      </div>
+      <a class="btn btn-primary btn-lg" href="{{ url_for('assess') }}">Check my eligibility <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+    </aside>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/catalogue.js') }}" defer></script>
+{% endblock %}

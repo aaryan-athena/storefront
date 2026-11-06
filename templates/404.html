@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Page not found · Storefront{% endblock %}
+{% block body %}
+<main id="main" class="page-hero page-hero-tall" tabindex="-1">
+  <div class="wide-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Error 404</p>
+    <h1 class="page-title anim-rise" style="--d:1">This page isn't on file.</h1>
+    <p class="page-lede anim-rise" style="--d:2">The address may be mistyped, or the page may have moved.</p>
+    <div class="hero-actions anim-rise" style="--d:3">
+      <a class="btn btn-gold btn-lg" href="{{ url_for('assess') }}">Check eligibility</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('landing') }}">Go to the home page</a>
+    </div>
+  </div>
+</main>
+{% endblock %}
