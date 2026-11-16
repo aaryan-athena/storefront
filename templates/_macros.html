@@ -25,3 +25,39 @@
   <{{ tag }} class="section-heading">{{ text }}</{{ tag }}>
 </div>
 {%- endmacro %}
+
+{# Account forms: a labelled text input that fills the column. #}
+{% macro text_field(id, label, type="text", hint=None, autocomplete="off", optional=False, value="") -%}
+<div class="question-block" id="q-{{ id }}">
+  <label class="question-label" for="{{ id }}">{{ label }}{% if optional %} <span class="optional">(optional)</span>{% endif %}</label>
+  {% if hint %}<p class="hint-text" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+  <input class="text-input text-input--full" type="{{ type }}" id="{{ id }}" name="{{ id }}" autocomplete="{{ autocomplete }}"
+         value="{{ value }}" {% if type == "email" %}spellcheck="false" autocapitalize="none" inputmode="email"{% endif %}
+         {% if hint %}aria-describedby="{{ id }}-hint"{% endif %}>
+</div>
+{%- endmacro %}
+
+{# Password input with a show/hide button (behaviour in account.js). #}
+{% macro password_field(id, label, hint=None, autocomplete="current-password", meter=False) -%}
+<div class="question-block" id="q-{{ id }}">
+  <label class="question-label" for="{{ id }}">{{ label }}</label>
+  {% if hint %}<p class="hint-text" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+  <div class="password-field">
+    <input class="text-input text-input--full" type="password" id="{{ id }}" name="{{ id }}" autocomplete="{{ autocomplete }}"
+           spellcheck="false" autocapitalize="none" {% if hint %}aria-describedby="{{ id }}-hint"{% endif %}>
+    <button type="button" class="reveal-button" data-toggle-password="{{ id }}" aria-pressed="false">Show<span class="sr-only"> password</span></button>
+  </div>
+  {% if meter %}
+  <div class="pw-meter" id="{{ id }}-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <p class="pw-meter-text" id="{{ id }}-meter-text" aria-live="polite"></p>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{# Error summary used by the account forms; filled by account.js. #}
+{% macro error_summary(id="form-errors", heading="There is a problem") -%}
+<div class="error-summary" id="{{ id }}" role="alert" tabindex="-1" hidden>
+  <p class="error-summary-heading">{{ heading }}</p>
+  <ul class="error-summary-list"></ul>
+</div>
+{%- endmacro %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import section_heading %}
+{% block title %}Dashboard · Storefront{% endblock %}
+
+{% block body %}
+<header class="page-hero page-hero--account">
+  <div class="wide-inner narrow-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Dashboard</p>
+    <h1 class="page-title anim-rise" style="--d:1" id="dash-title">Your dashboard</h1>
+    <p class="page-lede anim-rise" style="--d:2">Both services are open to you. Start with whichever one you need today; neither depends on the other.</p>
+    {% if auth_enabled %}
+    <p class="account-strip anim-rise" style="--d:3">Signed in as <strong data-user-email></strong> <span aria-hidden="true">&middot;</span> <button type="button" class="strip-button" data-signout>Sign out</button></p>
+    {% endif %}
+  </div>
+</header>
+
+<main class="main-column main-column--account" id="main" tabindex="-1">
+  {% if not auth_enabled %}
+    <div class="notice-box">Sign-in has not been configured on this server, so there is no dashboard yet. Both services work without an account:
+      <a class="inline-link" href="{{ url_for('assess') }}">check eligibility</a> or <a class="inline-link" href="{{ url_for('allocate') }}">plan spending</a>.</div>
+  {% else %}
+  <div class="gate-loading" data-gate="loading"><span class="spinner" aria-hidden="true"></span> Loading the account</div>
+  <div data-gate="content" hidden>
+    {{ section_heading("Services") }}
+    <div class="service-grid">
+      <article class="service-card" data-reveal>
+        <div class="service-top">
+          <span class="service-num">01</span>
+          <span class="status-tag tag-closed" data-service-status="register">Not yet opened</span>
+        </div>
+        <h2 class="service-name">Grant Register</h2>
+        <p>Answer a short set of questions about your business. Storefront checks them against every program in its directory and returns the ones you qualify for, ranked by what each is worth against the work it takes to apply.</p>
+        <p>Municipal, provincial and federal programs are covered, including the ones open only to businesses outside the large cities. Tax credits and repayable loans are listed alongside the grants and labelled as such.</p>
+        <p class="service-meta" data-service-meta="register"></p>
+        <a class="btn btn-primary" href="{{ url_for('assess') }}">Open the Grant Register <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+      </article>
+
+      <article class="service-card" data-reveal style="--d:1">
+        <div class="service-top">
+          <span class="service-num">02</span>
+          <span class="status-tag tag-closed" data-service-status="allocator">Not yet opened</span>
+        </div>
+        <h2 class="service-name">Allocation Planner</h2>
+        <p>Enter a sum of money and, if you have them, last year's costs. Storefront returns a split of that money across the five categories a small business spends in: payroll, compliance, overhead, direct materials and discretionary spending.</p>
+        <p>The money does not have to have come from anything in the Grant Register. If you simply want a second opinion on where the next dollar should go, this tool stands on its own.</p>
+        <p class="service-meta" data-service-meta="allocator"></p>
+        <a class="btn btn-primary" href="{{ url_for('allocate') }}">Open the Allocation Planner <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+      </article>
+    </div>
+
+    {{ section_heading("Account") }}
+    <dl class="detail-list">
+      <div><dt>Email address</dt><dd data-user-email></dd></div>
+      <div><dt>Business name</dt><dd id="d-name"></dd></div>
+      <div><dt>Account created</dt><dd id="d-created"></dd></div>
+      <div><dt>Signed in</dt><dd id="d-signed"></dd></div>
+    </dl>
+
+    {{ section_heading("Your information") }}
+    <p class="lede">Storefront holds your email address, your password as an unreadable hash, and the answers you give either service. That is the whole list, and none of it goes anywhere else. The <a href="{{ url_for('privacy') }}">privacy notice</a> sets out what is kept, for how long, and how to have it removed.</p>
+    <p class="lede lede--muted">Changing your password, correcting the business name and deleting the account outright are all on the <a href="{{ url_for('account') }}">account settings</a> page.</p>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% if auth_enabled %}<script type="module" src="{{ url_for('static', filename='js/account.js') }}"></script>{% endif %}
+{% endblock %}

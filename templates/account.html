@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import section_heading, text_field, password_field, error_summary %}
+{% block title %}Account settings · Storefront{% endblock %}
+
+{% block body %}
+<header class="page-hero page-hero--account">
+  <div class="wide-inner narrow-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Account</p>
+    <h1 class="page-title anim-rise" style="--d:1">Account settings</h1>
+    <p class="page-lede anim-rise" style="--d:2">What is held about this account, and the three things you can do about it.</p>
+    {% if auth_enabled %}
+    <p class="account-strip anim-rise" style="--d:3">Signed in as <strong data-user-email></strong> <span aria-hidden="true">&middot;</span> <button type="button" class="strip-button" data-signout>Sign out</button></p>
+    {% endif %}
+  </div>
+</header>
+
+<main class="main-column main-column--account" id="main" tabindex="-1">
+  {% if not auth_enabled %}
+    <div class="notice-box">Sign-in has not been configured on this server, so there are no accounts to manage.</div>
+  {% else %}
+  <div class="gate-loading" data-gate="loading"><span class="spinner" aria-hidden="true"></span> Loading the account</div>
+  <div data-gate="content" hidden>
+
+    {{ section_heading("What is held") }}
+    <dl class="detail-list">
+      <div><dt>Email address</dt><dd data-user-email></dd></div>
+      <div><dt>Account created</dt><dd id="d-created"></dd></div>
+      <div><dt>Signed in</dt><dd id="d-signed"></dd></div>
+    </dl>
+    <p class="hint-text hint-text--spaced">The email address is the one you sign in with and cannot be changed here.{% if support_email %} To move the account to a different address, write to {{ support_email }} from the current one.{% endif %}</p>
+
+    {# ---- business name ---- #}
+    <section class="settings-block">
+      {{ section_heading("Business name") }}
+      <form id="name-form" class="settings-form" novalidate>
+        {{ error_summary("name-errors") }}
+        {{ text_field("business_name", "Business name", hint="Optional. It appears at the top of your dashboard and nowhere else. Leave it empty to remove it.", autocomplete="organization") }}
+        <div class="form-row">
+          <button class="submit-button" type="submit">Save the name</button>
+          <p class="form-ok" id="name-ok" role="status" hidden></p>
+        </div>
+      </form>
+    </section>
+
+    {# ---- password ---- #}
+    <section class="settings-block">
+      {{ section_heading("Password") }}
+      <p class="hint-text">Changing the password signs out every other device. This one stays signed in.</p>
+      <form id="pw-form" class="settings-form" novalidate>
+        {{ error_summary("pw-errors") }}
+        {{ password_field("current_password", "Current password", autocomplete="current-password") }}
+        {{ password_field("password", "New password", hint="At least 12 characters.", autocomplete="new-password", meter=True) }}
+        {{ password_field("password2", "New password again", autocomplete="new-password") }}
+        <p class="pw-match" id="pw-match" aria-live="polite" hidden></p>
+        <div class="form-row">
+          <button class="submit-button" type="submit">Change the password</button>
+          <p class="form-ok" id="pw-ok" role="status" hidden></p>
+        </div>
+      </form>
+    </section>
+
+    {# ---- delete ---- #}
+    <section class="settings-block" aria-labelledby="h-del">
+      {{ section_heading("Closing the account") }}
+      <div class="danger-zone">
+        <h3 class="danger-title" id="h-del">Delete this account</h3>
+        <p>This removes the account, the answers given in either service, and the record of when each was opened. It cannot be undone, and there is no way to recover the answers afterwards. A copy may remain in a backup for up to 30 days before it is overwritten.</p>
+        <form id="delete-form" class="settings-form" novalidate>
+          {{ error_summary("delete-errors") }}
+          {{ password_field("delete_password", "Your password", autocomplete="current-password") }}
+          <div class="question-block" id="q-delete_confirm">
+            <label class="option-card option-card--inline">
+              <input type="checkbox" id="delete_confirm" name="delete_confirm">
+              <span class="indicator indicator--checkbox" aria-hidden="true"></span>
+              <span class="option-card-label">I understand that this cannot be undone.</span>
+            </label>
+          </div>
+          <button class="submit-button submit-button--danger" type="submit">Delete the account</button>
+        </form>
+      </div>
+    </section>
+
+    <p class="back-row"><a class="action-link" href="{{ url_for('dashboard') }}">&larr; Return to the dashboard</a></p>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% if auth_enabled %}<script type="module" src="{{ url_for('static', filename='js/account.js') }}"></script>{% endif %}
+{% endblock %}

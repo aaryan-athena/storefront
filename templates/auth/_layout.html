@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{# Centered card used by sign-in, account creation and password reset. #}
+{% block body %}
+<main id="main" class="auth-page" tabindex="-1">
+  <div class="auth-bg" aria-hidden="true"></div>
+  <div class="auth-card anim-rise" style="--d:0">
+    {% if not auth_enabled %}
+      <span class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>
+      <h1 class="auth-title">Accounts are not available yet</h1>
+      <p class="auth-lede">Sign-in has not been configured on this server. Both services work without an account in the meantime.</p>
+      <div class="auth-actions">
+        <a class="submit-button" href="{{ url_for('assess') }}">Check eligibility</a>
+        <a class="back-button" href="{{ url_for('allocate') }}">Plan spending</a>
+      </div>
+    {% else %}
+      {% block card %}{% endblock %}
+    {% endif %}
+  </div>
+  {% if auth_enabled %}{% block below %}{% endblock %}{% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% if auth_enabled %}<script type="module" src="{{ url_for('static', filename='js/account.js') }}"></script>{% endif %}
+{% endblock %}

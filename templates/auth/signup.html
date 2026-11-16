@@ -1,0 +1,25 @@
+{% extends "auth/_layout.html" %}
+{% from "_macros.html" import text_field, password_field, error_summary %}
+{% block title %}Create an account · Storefront{% endblock %}
+
+{% block card %}
+<span class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></span>
+<h1 class="auth-title">Create an account</h1>
+<p class="auth-lede">An account keeps the answers you give both services, so you can come back to them. Neither service needs one.</p>
+
+{{ error_summary() }}
+
+<form id="signup-form" class="auth-form" novalidate>
+  {{ text_field("business_name", "Business name", hint="It appears at the top of your dashboard and nowhere else.", autocomplete="organization", optional=True) }}
+  {{ text_field("email", "Email address", type="email", hint="You sign in with this. It cannot be changed later.", autocomplete="username") }}
+  {{ password_field("password", "Password", hint="At least 12 characters. Three or four unrelated words beat a short one with symbols in it.", autocomplete="new-password", meter=True) }}
+  {{ password_field("password2", "Password again", autocomplete="new-password") }}
+  <p class="pw-match" id="pw-match" aria-live="polite" hidden></p>
+  <button class="submit-button submit-button--block" type="submit">Create the account</button>
+</form>
+
+<div class="auth-foot">
+  <p>Already have an account? <a href="{{ url_for('signin') }}" data-keep-next>Sign in</a>.</p>
+  <p>The <a href="{{ url_for('privacy') }}">privacy notice</a> sets out exactly what an account holds and how to remove it.</p>
+</div>
+{% endblock %}

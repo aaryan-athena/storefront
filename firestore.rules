@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Deploy with: firebase deploy --only firestore:rules  (or paste into Console -> Firestore -> Rules)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each account can read and write only its own document: saved answers and "last opened" times.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // allocator_records is written only by the server through the Admin SDK, which bypasses these
+    // rules. Nothing else is reachable from a browser.
+  }
+}

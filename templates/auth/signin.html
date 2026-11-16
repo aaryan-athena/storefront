@@ -1,0 +1,22 @@
+{% extends "auth/_layout.html" %}
+{% from "_macros.html" import text_field, password_field, error_summary %}
+{% block title %}Sign in · Storefront{% endblock %}
+
+{% block card %}
+<span class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16.5L14.5 12 10 7.5M14.5 12H4"/></svg></span>
+<h1 class="auth-title">Sign in</h1>
+<p class="auth-lede">Your answers stay on the account, so coming back does not mean starting over.</p>
+
+{{ error_summary() }}
+
+<form id="signin-form" class="auth-form" novalidate>
+  {{ text_field("email", "Email address", type="email", autocomplete="username") }}
+  {{ password_field("password", "Password", autocomplete="current-password") }}
+  <button class="submit-button submit-button--block" type="submit">Sign in</button>
+</form>
+
+<div class="auth-foot">
+  <p>No account yet? <a href="{{ url_for('signup') }}" data-keep-next>Create one</a>.</p>
+  <p>Forgotten the password? <a href="{{ url_for('reset') }}">Reset it</a>. Nobody here can read the old one, so a reset is the only way back in.</p>
+</div>
+{% endblock %}

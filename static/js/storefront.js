@@ -248,6 +248,8 @@
         if (res.status !== 200) throw new Error("HTTP " + res.status);
         lastResult = res.data;
         save();
+        // Signed in: keep these answers on the account so coming back does not mean starting over.
+        if (window.SFAuth) window.SFAuth.ready.then(function (api) { if (api && api.user) api.saveAnswers("register", p); });
         // A brief, deliberate pause so the transition reads as "checking", not as a glitch.
         var wait = reduceMotion ? 0 : Math.max(0, 450 - (Date.now() - started));
         return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(function () {
@@ -461,4 +463,19 @@
   updateProgress();
   renderStepper();
   show(current());
+
+  // ---------- account (optional) ----------
+  if (window.SFAuth) window.SFAuth.ready.then(function (api) {
+    if (!api || !api.user) return;
+    api.touch("register");
+    if (saved) return;  // this tab already has answers
+    api.loadAnswers("register").then(function (answers) {
+      if (!answers || load()) return;  // nothing saved, or the owner started typing meanwhile
+      restore(answers);
+      if ($("fsa").value) lookupFsa();
+      updateProgress();
+      renderStepper();
+      save();
+    });
+  });
 })();

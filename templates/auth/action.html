@@ -1,0 +1,53 @@
+{% extends "auth/_layout.html" %}
+{% from "_macros.html" import password_field, error_summary %}
+{% block title %}Account link · Storefront{% endblock %}
+
+{% block card %}
+{# Checking the link #}
+<div data-panel="checking">
+  <span class="auth-icon auth-icon--busy" aria-hidden="true"></span>
+  <h1 class="auth-title">Checking the link</h1>
+  <p class="auth-lede">One moment.</p>
+</div>
+
+{# 6c. Choose a new password #}
+<div data-panel="choose" hidden>
+  <span class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5M14 9l2 2"/></svg></span>
+  <h1 class="auth-title" tabindex="-1">Choose a new password</h1>
+  <p class="auth-lede">This is the last step for <strong id="reset-email"></strong>. Once it is set, the link you followed stops working and every device signed into the account is signed out.</p>
+
+  {{ error_summary() }}
+
+  <form id="newpw-form" class="auth-form" novalidate>
+    {{ password_field("password", "New password", hint="At least 12 characters. Three or four unrelated words beat a short one with symbols in it.", autocomplete="new-password", meter=True) }}
+    {{ password_field("password2", "New password again", autocomplete="new-password") }}
+    <p class="pw-match" id="pw-match" aria-live="polite" hidden></p>
+    <button class="submit-button submit-button--block" type="submit">Set the password</button>
+  </form>
+</div>
+
+{# Password set #}
+<div data-panel="done" hidden>
+  <span class="auth-icon auth-icon--ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+  <h1 class="auth-title" tabindex="-1">The password is set</h1>
+  <p class="auth-lede">Sign in with the new password. Every other device has been signed out.</p>
+  <div class="auth-actions"><a class="submit-button submit-button--block" href="{{ url_for('signin') }}">Sign in</a></div>
+</div>
+
+{# Email address confirmed #}
+<div data-panel="verified" hidden>
+  <span class="auth-icon auth-icon--ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+  <h1 class="auth-title" tabindex="-1">The address is confirmed</h1>
+  <p class="auth-lede">Thank you. Nothing else is needed.</p>
+  <div class="auth-actions"><a class="submit-button submit-button--block" href="{{ url_for('dashboard') }}">Go to the dashboard</a></div>
+</div>
+
+{# 6d. This link no longer works #}
+<div data-panel="invalid" hidden>
+  <span class="auth-icon auth-icon--bad" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M8 11l-2 2a3.5 3.5 0 0 0 5 5l2-2M16 13l2-2a3.5 3.5 0 0 0-5-5l-2 2M4 4l16 16"/></svg></span>
+  <h1 class="auth-title" tabindex="-1">This link no longer works</h1>
+  <p class="auth-lede">Links are good for an hour and can be used once. This one has expired, has already been used, or was never valid.</p>
+  <p class="auth-lede">Nothing has changed on the account, and the old password still works if you can remember it. Otherwise, ask for a fresh link.</p>
+  <div class="auth-actions"><a class="submit-button submit-button--block" href="{{ url_for('reset') }}">Ask for a new link</a></div>
+</div>
+{% endblock %}

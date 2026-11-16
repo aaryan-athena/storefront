@@ -12,9 +12,19 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23011F5B'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23BD9B60' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
-  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css') }}">
+  <script>
+    document.documentElement.classList.add("js");
+    // Sign-in state is known only once Firebase answers; this hint avoids a flash of the wrong nav.
+    try { if (localStorage.getItem("sf.signedIn") === "1") document.documentElement.classList.add("signed-in"); } catch (e) {}
+    window.SF_FIREBASE = {{ firebase_config | tojson }};
+    window.SFAuth = { ready: new Promise(function (resolve) {
+      window.__sfAuthResolve = resolve;
+      {% if not auth_enabled %}resolve(null);{% else %}setTimeout(function () { resolve(null); }, 10000);{% endif %}
+    }) };
+  </script>
 </head>
-<body class="page-{{ active or 'other' }}">
+<body class="page-{{ active or 'other' }}" data-page="{{ active or 'other' }}">
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <nav class="site-nav" id="site-nav" aria-label="Main">
@@ -29,7 +39,12 @@
       <div class="nav-links" id="nav-links">
         <a href="{{ url_for('landing') }}#how">How it works</a>
         <a href="{{ url_for('programs') }}" class="{{ 'is-active' if active == 'programs' }}" {% if active == 'programs' %}aria-current="page"{% endif %}>Programs</a>
+        <a href="{{ url_for('allocate') }}" class="{{ 'is-active' if active == 'allocate' }}" {% if active == 'allocate' %}aria-current="page"{% endif %}>Plan spending</a>
         <a href="{{ url_for('methodology') }}" class="{{ 'is-active' if active == 'methodology' }}" {% if active == 'methodology' %}aria-current="page"{% endif %}>Methodology</a>
+        {% if auth_enabled %}
+        <a data-auth="out" href="{{ url_for('signin') }}" class="{{ 'is-active' if active == 'signin' }}">Log in</a>
+        <a data-auth="in" href="{{ url_for('dashboard') }}" class="{{ 'is-active' if active in ('dashboard', 'account') }}" {% if active == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+        {% endif %}
         <a href="{{ url_for('assess') }}" class="nav-cta {{ 'is-active' if active == 'assess' }}">Check eligibility <span aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
@@ -44,16 +59,24 @@
           <span class="brand-mark" aria-hidden="true">S</span>
           <span class="brand-name">Storefront</span>
         </a>
-        <p>An independent eligibility assessment for public funding programs available to businesses in Ontario.</p>
+        <p>Public funding and spending decisions for Ontario businesses: find the programs you qualify for, then plan where the money goes.</p>
         <p class="footer-meta">{{ program_count }} programs &middot; rules last reviewed {{ data_current_as_of }}</p>
       </div>
       <div class="footer-col">
         <h2>Platform</h2>
         <ul>
           <li><a href="{{ url_for('assess') }}">Check eligibility</a></li>
+          <li><a href="{{ url_for('allocate') }}">Plan spending</a></li>
           <li><a href="{{ url_for('programs') }}">Program catalogue</a></li>
           <li><a href="{{ url_for('methodology') }}">Methodology</a></li>
           <li><a href="{{ url_for('landing') }}#faq">Questions</a></li>
+          {% if auth_enabled %}
+          <li data-auth="out"><a href="{{ url_for('signin') }}">Sign in</a></li>
+          <li data-auth="out"><a href="{{ url_for('signup') }}">Create an account</a></li>
+          <li data-auth="in"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+          <li data-auth="in"><a href="{{ url_for('account') }}">Account settings</a></li>
+          {% endif %}
+          <li><a href="{{ url_for('privacy') }}">Privacy notice</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -66,11 +89,12 @@
       </div>
     </div>
     <div class="footer-legal">
-      <p>Storefront is not affiliated with any government. Results indicate consistency with published criteria, not entitlement. Always confirm on the program's own page before applying.</p>
+      <p>Storefront is not affiliated with any government. It lists public funding programs and suggests how to divide money between cost categories; it does not give legal, accounting or tax advice, and it does not decide any application. Results indicate consistency with published criteria, not entitlement. Always confirm on the program's own page before applying.</p>
     </div>
   </footer>
 
   <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  {% if auth_enabled %}<script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

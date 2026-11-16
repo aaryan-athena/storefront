@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% from "_macros.html" import option_cards, select %}
+{% block title %}Allocation planner · Storefront{% endblock %}
+
+{% block body %}
+{# ===================== VIEW 1: THE FORM ===================== #}
+<div class="view" data-view="form">
+  <header class="header-band header-band--assess header-band--alloc">
+    <div class="header-inner">
+      <p class="eyebrow">Allocation planner</p>
+      <h1 class="header-title header-title--gold">Put the money to work</h1>
+      <p class="header-subtitle">Enter the money you have to spend. Storefront shows how to split it across your costs, covering the obligations that can close a business before anything else.</p>
+      <ol class="alloc-steps" aria-hidden="true">
+        <li><span>1</span>The money</li><li><span>2</span>Your business</li><li><span>3</span>Last year's spending</li><li><span>4</span>How it is going</li>
+      </ol>
+    </div>
+  </header>
+
+  <main class="main-column" id="main" tabindex="-1">
+    <div class="error-summary" id="al-errors" role="alert" tabindex="-1" hidden>
+      <p class="error-summary-heading">Please correct the following</p>
+      <ul class="error-summary-list" id="al-error-list"></ul>
+    </div>
+
+    <form id="al-form" novalidate autocomplete="off">
+      {# ---------- 1. The money ---------- #}
+      <section aria-labelledby="al-sec-1">
+        <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-1">1 &middot; The money</h2></div>
+        <div id="al-grants"></div>
+        <div class="question-block" id="q-grants">
+          <button type="button" class="add-button" id="al-add-grant"><span aria-hidden="true">+</span> Add another amount with different rules</button>
+          <p class="hint-text">Use one amount per source of money when each comes with its own rules, such as a grant that may only pay for equipment.</p>
+        </div>
+      </section>
+
+      {# ---------- 2. Your business ---------- #}
+      <section aria-labelledby="al-sec-2">
+        <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-2">2 &middot; Your business</h2></div>
+        <p class="hint-text hint-text--section" id="al-prefill-note">{% if auth_enabled %}If you are signed in, these are filled in from your account. You can change them here.{% else %}If you have already checked your eligibility in this tab, these are filled in from those answers.{% endif %}</p>
+        <div class="question-block" id="q-sector">
+          <label class="question-label" for="sector">Principal activity</label>
+          <div class="field-gap">{{ select("sector", form.sectors) }}</div>
+        </div>
+        <div class="question-block" id="q-employees">
+          <label class="question-label" for="employees">Number of people working in the business, including the owner</label>
+          <p class="hint-text" id="employees-hint">Count a sole proprietor working alone as one.</p>
+          <input class="number-input" type="number" id="employees" name="employees" min="1" step="1" inputmode="numeric" aria-describedby="employees-hint">
+        </div>
+      </section>
+
+      {# ---------- 3. Last year's spending ---------- #}
+      <section aria-labelledby="al-sec-3">
+        <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-3">3 &middot; Last year's spending <span class="optional">(optional)</span></h2></div>
+        <p class="hint-text hint-text--section">Skip this and you will get the typical split for your industry. With it, the money goes first to where you are furthest below what similar businesses spend.</p>
+        <div class="question-block" id="q-spending">
+          <div class="spend-grid">
+            {% for key, (label, hint) in buckets.items() %}
+            <div class="spend-row" id="q-spend-{{ key }}">
+              <span class="bucket-dot bucket-{{ key }}" aria-hidden="true"></span>
+              <div class="spend-copy">
+                <label class="question-label" for="spend-{{ key }}">{{ label }}</label>
+                <p class="hint-text" id="spend-{{ key }}-hint">{{ hint }}</p>
+              </div>
+              <div class="money-input">
+                <span aria-hidden="true">$</span>
+                <input type="text" id="spend-{{ key }}" name="spend-{{ key }}" inputmode="decimal" data-money aria-describedby="spend-{{ key }}-hint">
+              </div>
+              <span class="spend-share" data-share="{{ key }}" aria-hidden="true"></span>
+            </div>
+            {% endfor %}
+            <div class="spend-total" aria-live="polite"><span>Total</span><strong id="al-spend-total">$0</strong></div>
+          </div>
+        </div>
+        <fieldset class="question-block" id="q-from_books">
+          <legend class="question-label">Where these figures come from</legend>
+          <p class="hint-text">Figures from your books are trusted as they are. Estimates are blended with the industry average.</p>
+          {{ option_cards("from_books", {"books": "From business records", "estimates": "These are estimates"}, layout="grid-2") }}
+        </fieldset>
+      </section>
+
+      {# ---------- 4. How the business is doing ---------- #}
+      <section aria-labelledby="al-sec-4">
+        <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-4">4 &middot; How the business is doing <span class="optional">(optional)</span></h2></div>
+        <fieldset class="question-block" id="q-revenue_trend">
+          <legend class="question-label">Revenue versus the same months last year</legend>
+          <p class="hint-text">When revenue is falling, open-ended money is kept out of stock and materials: weak demand is rarely fixed by buying more.</p>
+          {{ option_cards("revenue_trend", {"up": "Higher than last year", "flat": "About the same", "down": "Lower than last year"}, layout="row-3") }}
+        </fieldset>
+        <fieldset class="question-block" id="q-profit_status">
+          <legend class="question-label">Right now the business is</legend>
+          {{ option_cards("profit_status", {"making": "Operating at a profit", "breaking_even": "Breaking even", "losing": "Operating at a loss"}, layout="row-3") }}
+        </fieldset>
+        {% if auth_enabled and learning_enabled %}
+        <div class="question-block learn-block" data-auth="in">
+          <label class="option-card option-card--inline">
+            <input type="checkbox" id="learn" name="learn" checked>
+            <span class="indicator indicator--checkbox" aria-hidden="true"></span>
+            <span class="option-card-label">Help improve the targets for businesses like mine</span>
+          </label>
+          <p class="hint-text">Keeps one anonymous record per account: your sector, size, spending split and these two answers. No amounts, names or email. It is removed if you delete the account.</p>
+        </div>
+        {% endif %}
+      </section>
+
+      <div class="step-nav step-nav--end">
+        <span></span>
+        <button class="submit-button submit-button--gold" type="submit" id="al-go">Allocate the money</button>
+      </div>
+
+      <div class="form-foot">
+        <p class="review-meta">Typical splits from Statistics Canada industry averages &middot; {% if auth_enabled %}answers saved to your account when signed in{% else %}answers not stored{% endif %}.</p>
+        <button class="text-button" type="button" id="al-reset">Clear answers</button>
+      </div>
+    </form>
+  </main>
+</div>
+
+{# ===================== VIEW 2: CHECK THE FIGURES ===================== #}
+<div class="view" data-view="confirm" hidden>
+  <header class="header-band header-band--results">
+    <div class="header-inner">
+      <p class="eyebrow">Before we split the money</p>
+      <h1 class="header-title" id="al-confirm-title" tabindex="-1">Check these figures</h1>
+      <p class="header-subtitle header-subtitle--wide">Some of what you entered is unusual for a business like yours. Unusual is not wrong: confirm each figure, or go back and fix it.</p>
+    </div>
+  </header>
+  <main class="main-column main-column--results">
+    <div id="al-flags" class="flag-list"></div>
+    <div class="step-nav">
+      <button class="back-button" type="button" data-route="form"><span aria-hidden="true">&larr;</span> Back to the answers</button>
+      <button class="submit-button submit-button--gold" type="button" id="al-continue" disabled>Continue</button>
+    </div>
+    <p class="final-footnote" id="al-confirm-note">A figure you confirm is treated as deliberate: no open-ended money is pushed into that category.</p>
+  </main>
+</div>
+
+{# ===================== VIEW 3: THE ALLOCATION ===================== #}
+<div class="view" data-view="result" hidden>
+  <header class="header-band header-band--results">
+    <div class="header-inner">
+      <p class="eyebrow">Your allocation</p>
+      <h1 class="header-title header-title--count" id="al-total" tabindex="-1"></h1>
+      <p class="header-subtitle header-subtitle--wide" id="al-sub"></p>
+    </div>
+  </header>
+  <main class="main-column main-column--results">
+    <div class="action-links-wrap no-print">
+      <a class="action-link" href="#" data-route="form">Revise the answers</a>
+      <button class="action-link" type="button" id="al-print">Print or save this plan</button>
+      <a class="action-link" href="{{ url_for('assess') }}">Find funding to apply for</a>
+    </div>
+
+    <figure class="split-figure" aria-labelledby="al-split-cap">
+      <div class="split-bar" id="al-split-bar"></div>
+      <figcaption class="split-legend" id="al-split-cap"></figcaption>
+    </figure>
+
+    <div class="notice-box" id="al-generic-note" hidden>
+      No spending was entered, so this follows the usual split for your industry. Add last year's figures to
+      aim the money at your own shortfalls.
+    </div>
+
+    <div id="al-lines"></div>
+
+    <section class="firmness-key" aria-labelledby="al-key">
+      <h2 class="mini-label" id="al-key">What the labels mean</h2>
+      <dl>
+        <div><dt><span class="firm-tag firm-firm">firm</span></dt><dd>Whether this category gets money holds up even if your figures are somewhat off.</dd></div>
+        <div><dt><span class="firm-tag firm-likely">likely</span></dt><dd>Holds for most small changes to your figures.</dd></div>
+        <div><dt><span class="firm-tag firm-uncertain">uncertain</span></dt><dd>Could change if your figures are slightly different. Worth checking them.</dd></div>
+        <div><dt><span class="firm-tag firm-generic">generic</span></dt><dd>Based on the industry's usual split, because no spending was entered.</dd></div>
+      </dl>
+    </section>
+
+    <p class="final-footnote" id="al-footer"></p>
+  </main>
+</div>
+
+{# ===================== VIEW 4: CANNOT ALLOCATE ===================== #}
+<div class="view" data-view="rejected" hidden>
+  <header class="header-band header-band--results">
+    <div class="header-inner">
+      <p class="eyebrow">Allocation planner</p>
+      <h1 class="header-title" id="al-rejected-title" tabindex="-1">We cannot allocate this yet</h1>
+    </div>
+  </header>
+  <main class="main-column main-column--results">
+    <div class="error-summary error-summary--static">
+      <h2 class="error-summary-heading">Please check the following</h2>
+      <ul class="error-summary-list" id="al-reasons"></ul>
+    </div>
+    <div class="step-nav">
+      <button class="back-button" type="button" data-route="form"><span aria-hidden="true">&larr;</span> Go back</button>
+      <span></span>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ALLOCATOR = {
+    buckets: {{ buckets | tojson }},
+    sectors: {{ form.sectors | tojson }},
+    methodologyUrl: "{{ url_for('methodology') }}#allocation"
+  };
+</script>
+<script src="{{ url_for('static', filename='js/allocate.js') }}" defer></script>
+{% endblock %}

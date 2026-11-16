@@ -8,9 +8,12 @@ __pycache__/
 # Local reference material (not part of the deployed app)
 design/
 storefront.py
+UI/
 
 # Environment and editor files
 .env
+*-firebase-adminsdk-*.json
+service-account*.json
 .vscode/
 .idea/
 .DS_Store

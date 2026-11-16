@@ -11,8 +11,9 @@
   </p>
 
   <div class="notice-box" data-reveal>
-    Storefront uses a deterministic scoring formula to rank eligible programs. Your responses are
-    evaluated to produce the list and are not stored.
+    Storefront uses a deterministic scoring formula to rank eligible programs and a published set of rules to
+    split money across costs. Without an account your responses are evaluated to produce the results and are not
+    stored; with one they are kept on the account until you delete them.
   </div>
 
   {{ section_heading("Ranking formula") }}
@@ -58,6 +59,53 @@
     When a program matches all criteria but has no open intake, it is placed in the "Consistent with
     the answers, but closed at present" group at the bottom of the list.
   </p>
+
+  <div id="allocation" class="anchor-target"></div>
+  {{ section_heading("How the money is split") }}
+  <p class="lede" data-reveal>
+    The allocation planner divides a sum of money across the five categories a small business spends in:
+    payroll, compliance, overhead, direct materials and discretionary spending. It aims at a target split for
+    your industry and sends the money first to the categories where you are furthest below it.
+  </p>
+  <dl class="variables" data-reveal>
+    <div class="variable-row">
+      <dt>The target</dt>
+      <dd>Statistics Canada's average split of spending for the industry. Once at least 30 businesses in a sector
+        that are profitable with steady or rising revenue have shared their figures, the target moves toward what
+        those businesses actually spend, and only half-way until follow-up figures confirm the direction.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Shortfalls first</dt>
+      <dd>Each category's shortfall is the gap between the target share of your spending plus the new money and
+        what you spend there now. The money closes those gaps; anything left is spread in the target proportions.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Compliance before anything else</dt>
+      <dd>Insurance, licences and permits are filled first, because falling short there can close a business outright.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>No open-ended money for wages</dt>
+      <dd>One-time money does not go to payroll unless it is restricted to wages, because the job outlasts the grant.
+        When revenue is falling, open-ended money also stays out of stock and materials.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Rules on the money</dt>
+      <dd>Money that may only pay for certain costs stays within them. The narrowest money is placed first, so
+        flexible money is not used where restricted money could have gone.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Unusual figures</dt>
+      <dd>A figure that fewer than 1 in 100 similar businesses would report is shown back for you to confirm.
+        A confirmed figure is treated as deliberate and left alone. Figures far outside anything typical in two
+        or more categories at once are sent back to be checked.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Firm, likely, uncertain</dt>
+      <dd>Your figures are varied 2,000 times, by about 3 points for figures from your books and about 7 for estimates.
+        A category is <em>firm</em> when whether it gets money holds in at least 90% of those runs, <em>likely</em> at 60%,
+        and <em>uncertain</em> below that.</dd>
+    </div>
+  </dl>
 
   <p class="final-footnote">
     {{ program_count }} programs were reviewed. Program rules last reviewed {{ data_current_as_of }}.
