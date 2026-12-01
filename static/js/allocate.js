@@ -93,7 +93,8 @@
     return {
       sector: $("al-sector").value, employees: $("al-employees").value, grants: grants, spending: spending,
       from_books: radio("from_books") === "books", revenue_trend: radio("revenue_trend"),
-      profit_status: radio("profit_status"), deliberate: deliberate
+      profit_status: radio("profit_status"), deliberate: deliberate,
+      learn: !!($("al-learn") && $("al-learn").checked)
     };
   }
   function save() {
@@ -107,7 +108,7 @@
     });
     var p = collect();
     write(PLAN_KEY, { sector: p.sector, employees: p.employees, spending: p.spending, books: radio("from_books"),
-      trend: p.revenue_trend, profit: p.profit_status, picks: picks, customs: customs });
+      trend: p.revenue_trend, profit: p.profit_status, picks: picks, customs: customs, learn: p.learn });
   }
   function restore() {
     var s = read(PLAN_KEY);
@@ -126,8 +127,27 @@
     if (s.customs) {
       $("al-custom-list").innerHTML = s.customs.map(function (c) { return customRow(c.name, c.amount); }).join("");
     }
+    if ($("al-learn")) $("al-learn").checked = !!s.learn;
   }
   restore();
+
+  // ---------- answers kept on the account (from origin/main) ----------
+  // A fresh tab with nothing in sessionStorage picks up the answers saved on the account.
+  if (window.SFAuth) window.SFAuth.ready.then(function (api) {
+    if (!api || !api.user) return;
+    api.touch("allocator");
+    if (read(PLAN_KEY)) return;
+    api.loadAnswers("allocator").then(function (answers) {
+      if (!answers || read(PLAN_KEY)) return;
+      write(PLAN_KEY, answers);
+      restore();
+      updateTotal();
+    });
+  });
+  function saveToAccount() {
+    var state = read(PLAN_KEY);
+    if (state && window.SFAuth) window.SFAuth.ready.then(function (api) { if (api && api.user) api.saveAnswers("allocator", state); });
+  }
 
   function updateTotal() {
     var total = 0, any = false;
@@ -185,6 +205,7 @@
       .then(function (res) {
         if (res.data.errors) { showErrors(res.data.errors); return; }
         render(res.data);
+        if (res.data.kind === "recommendation") { save(); saveToAccount(); }
       })
       .catch(function (e) { if (e.message !== "signed out") showErrors([{ message: "The plan could not be built. Check your connection and try again." }]); })
       .then(function () { btn.disabled = false; form.classList.remove("is-busy"); });
@@ -269,7 +290,9 @@
       '<h2 class="display">' + money(d.total) + ' of grant money</h2>' +
       '<p class="hint-text">' + (d.generic
         ? "No spending figures were entered, so this follows the usual split for " + esc(d.sector_label) + ". Add last year's spending for a plan aimed at your gaps."
-        : "Aimed at the gaps between your spending and what " + esc(d.sector_label) + " businesses usually spend.") + "</p></div>" +
+        : "Aimed at the gaps between your spending and what " + esc(d.sector_label) + " businesses usually spend" +
+          (d.learned ? ", learned from similar businesses that are doing well (" + esc(d.segment) + ")." : ".")) +
+        (d.saved_for_learning ? " Your anonymous learning record was updated." : "") + "</p></div>" +
       '<figure class="plan-chart"><figcaption class="sr-only">Grant money by type of cost</figcaption>' +
       '<ul class="chart-legend">' + legend + "</ul>" +
       '<div class="seg-bar">' + segs + "</div></figure>" +

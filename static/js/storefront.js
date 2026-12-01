@@ -251,6 +251,8 @@
         if (res.status !== 200) throw new Error("HTTP " + res.status);
         lastResult = res.data;
         save();
+        // Signed in: keep these answers on the account so coming back does not mean starting over.
+        if (window.SFAuth) window.SFAuth.ready.then(function (api) { if (api && api.user) api.saveAnswers("register", p); });
         // A brief, deliberate pause so the transition reads as "checking", not as a glitch.
         var wait = reduceMotion ? 0 : Math.max(0, 450 - (Date.now() - started));
         return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(function () {
@@ -341,13 +343,7 @@
       GROUPS.forEach(function (g) { if (byGroup[g.key].length) html += section(g.title, byGroup[g.key]); });
     }
     if (c) html += section("Consistent with the answers, but closed at present", d.closed, "result-group--closed");
-    var grantable = d.open.filter(function (m) { return m.group === "grant" || m.group === "contest"; }).length;
-    if (grantable) {
-      html = '<aside class="plan-cta no-print"><div><p class="eyebrow eyebrow-dark">Next step</p>' +
-        '<h2 class="display-sm">Plan how to spend the money</h2>' +
-        '<p>Choose the grants you expect to receive and see how to split them across payroll, compliance, overhead, direct costs and discretionary spending, compared with similar businesses.</p></div>' +
-        '<a class="btn btn-primary btn-lg" href="' + esc(CFG.allocateUrl) + '">Open the spending plan <span class="btn-arrow" aria-hidden="true">&rarr;</span></a></aside>' + html;
-    }
+    // The "plan the spending" call to action is static in assess.html (from origin/main).
     $("sf-results-body").innerHTML = html;
     setFilter("all");
 
@@ -472,4 +468,19 @@
   updateProgress();
   renderStepper();
   show(current());
+
+  // ---------- account (optional) ----------
+  if (window.SFAuth) window.SFAuth.ready.then(function (api) {
+    if (!api || !api.user) return;
+    api.touch("register");
+    if (saved) return;  // this tab already has answers
+    api.loadAnswers("register").then(function (answers) {
+      if (!answers || load()) return;  // nothing saved, or the owner started typing meanwhile
+      restore(answers);
+      if ($("fsa").value) lookupFsa();
+      updateProgress();
+      renderStepper();
+      save();
+    });
+  });
 })();

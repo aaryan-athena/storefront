@@ -86,6 +86,17 @@
       </fieldset>
     </section>
 
+    {% if learning_enabled %}
+    <div class="learn-block">
+      <label class="option-card option-card--inline">
+        <input type="checkbox" id="al-learn" name="learn">
+        <span class="indicator indicator--checkbox" aria-hidden="true"></span>
+        <span class="option-card-label">Help improve the typical splits</span>
+      </label>
+      <p class="hint-text">If you entered spending and both answers above, Storefront keeps one anonymous record for your account: your industry group, number of people, the <em>proportions</em> of your spending (not the dollars) and those two answers. Once enough businesses doing well have shared theirs, the plan aims at what they actually spend. Remove it any time in <a href="{{ url_for('account') }}">account settings</a>. <a href="{{ url_for('privacy') }}">Privacy notice</a>.</p>
+    </div>
+    {% endif %}
+
     <div class="step-nav">
       <button class="text-button" type="button" id="al-reset">Clear</button>
       <button class="submit-button submit-button--gold" type="submit" id="al-go">Build my spending plan <span class="btn-arrow" aria-hidden="true">&rarr;</span></button>

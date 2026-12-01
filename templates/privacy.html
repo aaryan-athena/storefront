@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import section_heading %}
+{% block title %}Privacy notice · Storefront{% endblock %}
+
+{% block body %}
+<header class="page-hero">
+  <div class="wide-inner narrow-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Privacy notice</p>
+    <h1 class="page-title anim-rise" style="--d:1">What Storefront keeps, and how to have it removed.</h1>
+    <p class="page-lede anim-rise" style="--d:2">The short version: your email address, a password hash held by the sign-in service, and the answers you give, all tied to your account and deleted with it.</p>
+  </div>
+</header>
+
+<main class="main-column main-column--doc" id="main" tabindex="-1">
+  {{ section_heading("What is kept") }}
+  <dl class="variables">
+    <div class="variable-row">
+      <dt>Email address</dt>
+      <dd>Used to sign you in and to send password-reset or verification links. Nothing else is sent to it.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Password</dt>
+      <dd>Stored only as an unreadable hash by the sign-in service (Firebase Authentication). Nobody at Storefront can read it, which is why a reset is the only way back in. If you sign in with Google, no password is kept at all.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Business name</dt>
+      <dd>Optional. Shown at the top of your dashboard and nowhere else.</dd>
+    </div>
+    <div class="variable-row">
+      <dt>Your answers</dt>
+      <dd>The latest answers to the eligibility check and the spending plan, and when each was last saved or opened, so coming back does not mean starting over.</dd>
+    </div>
+    {% if learning_enabled %}
+    <div class="variable-row">
+      <dt>Learning record</dt>
+      <dd>Only if you tick &ldquo;Help improve the typical splits&rdquo; and answer both performance questions: your industry group, number of people,
+        the proportions of your spending (not the dollar amounts) and those two answers. One record per account, replaced each time. It is used only to
+        adjust the typical splits for businesses like yours, and you can remove it on its own from account settings.</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  {{ section_heading("Where it is kept") }}
+  <p class="lede">Accounts are held by Google Firebase Authentication; answers and learning records by Cloud Firestore, which only the Storefront server can read or write. None of it is sold, shared with brokers, or used for advertising.</p>
+
+  {{ section_heading("How long, and how to remove it") }}
+  <p class="lede">Everything is kept until you delete the account. Deleting it from <a href="{{ url_for('account') }}">account settings</a> removes the account, your saved answers{% if learning_enabled %}, the learning record{% endif %} and the record of when each service was opened, straight away. A copy may remain in a backup for up to 30 days before it is overwritten.</p>
+
+  {{ section_heading("What Storefront is not") }}
+  <p class="lede lede--muted">Storefront lists public funding programs and suggests how to divide money between cost categories. It does not give legal, accounting or tax advice, and it does not decide any application.</p>
+
+  {% if support_email %}
+  <p class="final-footnote">Questions about this notice: <a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
+  {% endif %}
+</main>
+{% endblock %}

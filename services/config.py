@@ -29,6 +29,7 @@ class Settings:
     cookie_secure: bool | None = None   # None = secure whenever the request arrived over HTTPS
     dev_fake_auth: bool = False
     secret_key: str = ""
+    support_email: str = ""
 
     @property
     def firebase_web_ready(self):
@@ -41,6 +42,9 @@ class Settings:
 
 def _service_account():
     raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+    legacy = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()  # origin/main name: path or JSON
+    if not raw and legacy.startswith("{"):
+        raw = legacy
     if not raw:
         return None
     if not raw.startswith("{"):
@@ -60,7 +64,8 @@ def load_settings():
     secure = os.environ.get("SESSION_COOKIE_SECURE")
     return Settings(
         web_config={k: v for k, v in web.items() if v},
-        service_account_file=os.environ.get("FIREBASE_SERVICE_ACCOUNT_FILE", "").strip(),
+        service_account_file=(os.environ.get("FIREBASE_SERVICE_ACCOUNT_FILE", "").strip()
+                              or (lambda v: "" if v.startswith("{") else v)(os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip())),
         service_account_info=_service_account(),
         project_id=web["projectId"],
         admin_emails=frozenset(e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()),
@@ -69,4 +74,5 @@ def load_settings():
         cookie_secure=None if secure is None else _flag("SESSION_COOKIE_SECURE"),
         dev_fake_auth=_flag("DEV_FAKE_AUTH"),
         secret_key=os.environ.get("SECRET_KEY", ""),
+        support_email=os.environ.get("SUPPORT_EMAIL", "").strip(),
     )

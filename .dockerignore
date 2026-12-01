@@ -3,11 +3,12 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .git/
+.env
+UI/
 design/
 storefront.py
 tests/
 README.md
 storefront_new.py
-.env
 .env.*
 *service-account*.json

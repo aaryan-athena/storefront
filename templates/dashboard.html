@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import section_heading %}
+{% block title %}Dashboard · Storefront{% endblock %}
+
+{% macro when(iso) -%}
+{%- if iso -%}{{ iso[:10] }}{%- endif -%}
+{%- endmacro %}
+
+{% block body %}
+<header class="page-hero page-hero--account">
+  <div class="wide-inner narrow-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Dashboard</p>
+    <h1 class="page-title anim-rise" style="--d:1">{{ profile.business_name or ("Welcome, " ~ user.display_name) }}</h1>
+    <p class="page-lede anim-rise" style="--d:2">Both services are open to you. Start with whichever one you need today; neither depends on the other.</p>
+    <div class="account-strip anim-rise" style="--d:3">Signed in as <strong>{{ user.email }}</strong>
+      <span aria-hidden="true">&middot;</span>
+      <form method="post" action="{{ url_for('auth_logout') }}" class="inline-form"><button type="submit" class="strip-button">Sign out</button></form></div>
+  </div>
+</header>
+
+<main class="main-column main-column--account" id="main" tabindex="-1">
+  {{ section_heading("Services") }}
+  <div class="service-grid">
+    {% for key, num, name, url, cta, text in [
+      ("register", "01", "Grant Register", url_for('assess'), "Open the Grant Register",
+       "Answer a short set of questions about your business. Storefront checks them against every program in its directory and returns the ones you qualify for, ranked by what each is worth against the work it takes to apply."),
+      ("allocator", "02", "Spending plan", url_for('allocate'), "Open the spending plan",
+       "Enter the grant money you expect and, if you have them, last year's costs. Storefront splits it across payroll, compliance, overhead, direct materials and discretionary spending, covering essential obligations first."),
+    ] %}
+    <article class="service-card" data-reveal style="--d:{{ loop.index0 }}">
+      <div class="service-top">
+        <span class="service-num">{{ num }}</span>
+        {% if saved.get(key) %}<span class="status-tag tag-open">Answers saved</span>
+        {% elif opened.get(key) %}<span class="status-tag tag-rolling">Opened</span>
+        {% else %}<span class="status-tag tag-closed">Not yet opened</span>{% endif %}
+      </div>
+      <h2 class="service-name">{{ name }}</h2>
+      <p>{{ text }}</p>
+      <p class="service-meta">
+        {%- if saved.get(key) %}Answers last saved {{ when(saved[key]) }}{% elif opened.get(key) %}Last opened {{ when(opened[key]) }}{% endif -%}
+      </p>
+      <a class="btn btn-primary" href="{{ url }}">{{ cta }} <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+    </article>
+    {% endfor %}
+  </div>
+
+  {{ section_heading("Account") }}
+  <dl class="detail-list">
+    <div><dt>Email address</dt><dd>{{ user.email }}{% if not user.email_verified %} <span class="soft-tag">not verified</span>{% endif %}</dd></div>
+    <div><dt>Business name</dt><dd>{{ profile.business_name or "Not set" }}</dd></div>
+    <div><dt>Signed in with</dt><dd>{{ {"password": "Email and password", "google.com": "Google", "dev": "Development sign-in"}.get(user.provider, user.provider) }}</dd></div>
+    {% if user.is_admin %}<div><dt>Role</dt><dd>Administrator &middot; <a href="{{ url_for('admin') }}">open the admin panel</a></dd></div>{% endif %}
+  </dl>
+
+  {{ section_heading("Your information") }}
+  <p class="lede">Storefront holds your email address, your password as an unreadable hash (with the sign-in service), and the answers you give either service. None of it goes anywhere else. The <a href="{{ url_for('privacy') }}">privacy notice</a> sets out what is kept and how to have it removed.</p>
+  <p class="lede lede--muted">Changing your password, setting the business name and deleting the account are on the <a href="{{ url_for('account') }}">account settings</a> page.</p>
+</main>
+{% endblock %}

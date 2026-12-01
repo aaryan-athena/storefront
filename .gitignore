@@ -16,6 +16,7 @@ __pycache__/
 design/
 storefront.py
 storefront_new.py
+UI/
 
 # Editor / OS files
 .vscode/

@@ -3,6 +3,7 @@
 
 {% block body %}
 <main id="main" tabindex="-1">
+  <div class="flash-note" id="flash-deleted" role="status" hidden>The account and everything saved with it have been deleted.</div>
 
   {# ============ HERO ============ #}
   <section class="hero">
@@ -17,19 +18,19 @@
       <div class="hero-copy">
         <p class="eyebrow anim-rise" style="--d:0">For Ontario small businesses</p>
         <h1 class="hero-title anim-rise" style="--d:1">
-          Find the public funding your business <em>already qualifies for.</em>
+          Find the public funding your business qualifies for. <em>Then put every dollar to work.</em>
         </h1>
         <p class="hero-lede anim-rise" style="--d:2">
-          Answer ten plain-language questions. Storefront checks them against the published rules of
-          <strong>{{ stats.programs }} municipal, provincial and federal programs</strong> and tells you
-          which fit, why, and which are worth your time first.
+          Storefront checks your business against the published rules of
+          <strong>{{ stats.programs }} municipal, provincial and federal programs</strong>, then splits the money
+          across your costs, from payroll and compliance to materials, and explains every amount.
         </p>
         <div class="hero-actions anim-rise" style="--d:3">
           <a class="btn btn-gold btn-lg" href="{{ url_for('assess') }}">Check my eligibility <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
-          <a class="btn btn-ghost btn-lg" href="{{ url_for('programs') }}">Browse all {{ stats.programs }} programs</a>
+          <a class="btn btn-ghost btn-lg" href="#how">See how it works</a>
         </div>
         <ul class="hero-trust anim-rise" style="--d:4">
-          <li>Free account</li><li>About 3 minutes</li><li>Answers not stored</li>
+          <li>Free account</li><li>Municipal, provincial and federal</li><li>About 3 minutes</li>
         </ul>
       </div>
 
@@ -118,26 +119,31 @@
     <div class="wide-inner">
       <header class="section-head" data-reveal>
         <p class="eyebrow eyebrow-dark">How it works</p>
-        <h2 class="display">Three minutes from question to shortlist.</h2>
+        <h2 class="display">Two stages: find the funding, then allocate it.</h2>
       </header>
-      <ol class="steps">
-        <li class="step-card" data-reveal>
-          <span class="step-num">01</span>
-          <h3>Describe your business</h3>
-          <p>Legal structure, sector, the first three characters of your postal code, size and revenue. No names, no documents.</p>
-        </li>
-        <li class="step-card" data-reveal style="--d:1">
-          <span class="step-num">02</span>
-          <h3>Tell us what the money is for</h3>
-          <p>Equipment, hiring, a new storefront, research, exporting. Most programs only fund specific costs, so this matters most.</p>
-        </li>
-        <li class="step-card" data-reveal style="--d:2">
-          <span class="step-num">03</span>
-          <h3>Get a shortlist and a spending plan</h3>
-          <p>Every match explains why it fits and what to confirm first. Then see how to split the money, compared with similar businesses.</p>
-        </li>
-      </ol>
-      <div class="steps-line" data-reveal aria-hidden="true"><span></span></div>
+      <div class="stages">
+        <article class="stage-card" data-reveal>
+          <div class="stage-top"><span class="stage-kicker">Stage one</span><span class="step-num">01</span></div>
+          <h3 class="display-sm">Find what you qualify for</h3>
+          <p class="stage-lede">Answer a short set of questions about your business and what the money is for.</p>
+          <ol class="stage-steps">
+            <li><strong>Describe your business</strong><span>Legal structure, location, size and the costs you plan. No names and no documents.</span></li>
+            <li><strong>Get a ranked shortlist</strong><span>Every program you are eligible for, ordered by value against the effort to apply, each match explained.</span></li>
+          </ol>
+          <a class="text-cta" href="{{ url_for('assess') }}">Check eligibility <span aria-hidden="true">&rarr;</span></a>
+        </article>
+        <div class="stage-arrow" data-reveal style="--d:1" aria-hidden="true">&rarr;</div>
+        <article class="stage-card stage-card--two" data-reveal style="--d:2">
+          <div class="stage-top"><span class="stage-kicker">Stage two</span><span class="step-num">02</span></div>
+          <h3 class="display-sm">Put the money to work</h3>
+          <p class="stage-lede">Once a program comes through, tell Storefront what you have and what you spend.</p>
+          <ol class="stage-steps">
+            <li><strong>Enter your grants and costs</strong><span>What you were approved for, any rules on spending it, and roughly what you spend across the business.</span></li>
+            <li><strong>Get a plan for the money</strong><span>A split across payroll, compliance, overhead, materials and discretionary spending, covering essential obligations first.</span></li>
+          </ol>
+          <a class="text-cta" href="{{ url_for('allocate') }}">Plan spending <span aria-hidden="true">&rarr;</span></a>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -146,23 +152,23 @@
     <div class="wide-inner">
       <header class="section-head" data-reveal>
         <p class="eyebrow eyebrow-dark">Why Storefront</p>
-        <h2 class="display">Built like a public service, not a lead-generation funnel.</h2>
+        <h2 class="display">Built to help you decide, not to sell you anything.</h2>
       </header>
       <div class="feature-grid">
         {% set features = [
           ("check", "Every match is explained", "You see exactly which of your answers satisfied each rule, so you can judge the fit yourself."),
           ("scale", "Ranked by value per hour", "Typical amount × likelihood of success ÷ hours to apply. The best use of your time rises to the top."),
-          ("pin", "Postal-code aware", "Your three-character postal prefix places you in the right city, region and rural or urban stream."),
-          ("flag", "Grants before loans", "Non-repayable support comes first; public loans and private lenders are clearly labelled as repayable."),
+          ("pie", "A plan, not just a list", "Storefront splits what you win across your cost categories and explains the reasoning behind every amount."),
+          ("flag", "Essentials covered first", "The plan fills must-pay obligations like compliance before anything else, so funding never leaves you exposed."),
           ("clock", "Honest about timing", "Programs that fit but are closed right now are listed separately so you can plan for the next intake."),
-          ("lock", "Private by design", "Your account only signs you in. Your answers are evaluated to produce your list and plan, then discarded."),
+          ("lock", "Private to you", "Your answers are kept on your account so you can pick up where you left off, are used only to produce your results, and can be deleted at any time."),
         ] %}
         {% for icon, title, text in features %}
         <article class="feature" data-reveal style="--d:{{ loop.index0 % 3 }}">
           <span class="feature-icon" aria-hidden="true">
             {% if icon == "check" %}<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>
             {% elif icon == "scale" %}<svg viewBox="0 0 24 24"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8"/></svg>
-            {% elif icon == "pin" %}<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+            {% elif icon == "pie" %}<svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.9A8.5 8.5 0 0 1 20.1 9H15z"/></svg>
             {% elif icon == "flag" %}<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>
             {% elif icon == "clock" %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
             {% else %}<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>{% endif %}
@@ -208,8 +214,8 @@
       <div class="faq" data-reveal>
         {% set faqs = [
           ("Does an eligible result mean I'll get the money?", "No. It means your answers are consistent with the program's published criteria. Nearly every program still needs an application or a tax filing, and some have budget caps or competitive review. Each result lists what to confirm before you apply."),
-          ("What happens to my answers?", "They're sent once to evaluate the rules and produce your list, then discarded. Your account is used only to sign you in; your answers aren't saved on our side. Your browser keeps them in this tab only, so a reload doesn't lose your progress."),
-          ("What is the spending plan?", "After you see which programs fit, the spending plan suggests how to split the grant money across payroll, compliance, overhead, direct costs and discretionary spending, compared with what similar businesses in your industry spend."),
+          ("How does Storefront decide where the money should go?", "It starts from what similar businesses typically spend in each of five categories, then sends the money first to where you fall furthest short. Compliance is covered before anything else, one-time money is kept away from ongoing wages, and money with spending rules stays within them. Every amount comes with its reason."),
+          ("What happens to my answers?", "They're used to produce your results and saved to your account so coming back doesn't mean starting over. Nothing is sold or shared, and deleting your account in the account settings removes them."),
           ("How current is the program information?", "Program sources were verified on " ~ sources_verified ~ ". Where a program publishes intake dates, Storefront works out whether it is open at the moment you check. Intakes still change, so confirm on the program's own page, which is linked from every result."),
           ("Why are loans listed separately?", "Loans must be repaid, usually with interest, so they're shown after grants, tax credits and rebates and clearly labelled. Private bank loans are listed last."),
           ("My business isn't in Toronto. Is this still useful?", "Yes. Provincial and federal programs apply across Ontario, and regional funds cover Eastern, Southwestern and Northern Ontario and rural communities. Your postal code routes you to the right ones."),
@@ -228,9 +234,21 @@
   <section class="cta-band">
     <div class="cta-inner" data-reveal>
       <h2 class="display display-light">See what your business qualifies for.</h2>
-      <p>Ten questions. {{ stats.programs }} programs. A shortlist ranked by what's worth your time, and a plan for spending it.</p>
-      <a class="btn btn-gold btn-lg" href="{{ url_for('assess') }}">Start the assessment <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+      <p>Ten questions, {{ stats.programs }} programs, and a plan for spending what comes through.</p>
+      <div class="hero-actions cta-actions">
+        <a class="btn btn-gold btn-lg" href="{{ url_for('assess') }}">Start the assessment <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+        {% if not user %}<a class="btn btn-ghost btn-lg" href="{{ url_for('login', mode='signup') }}">Create an account</a>{% endif %}
+      </div>
     </div>
   </section>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  if (/[?&]account=deleted\b/.test(location.search)) {
+    document.getElementById("flash-deleted").hidden = false;
+    history.replaceState(null, "", location.pathname);
+  }
+</script>
 {% endblock %}

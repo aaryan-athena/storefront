@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import section_heading, text_field, password_field, error_summary %}
+{% block title %}Account settings · Storefront{% endblock %}
+
+{% block body %}
+<header class="page-hero page-hero--account">
+  <div class="wide-inner narrow-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Account</p>
+    <h1 class="page-title anim-rise" style="--d:1">Account settings</h1>
+    <p class="page-lede anim-rise" style="--d:2">What is held about this account, and what you can do about it.</p>
+    <div class="account-strip anim-rise" style="--d:3">Signed in as <strong>{{ user.email }}</strong>
+      <span aria-hidden="true">&middot;</span>
+      <form method="post" action="{{ url_for('auth_logout') }}" class="inline-form"><button type="submit" class="strip-button">Sign out</button></form></div>
+  </div>
+</header>
+
+<main class="main-column main-column--account" id="main" tabindex="-1">
+  {{ section_heading("What is held") }}
+  <dl class="detail-list">
+    <div><dt>Email address</dt><dd>{{ user.email }}{% if not user.email_verified %} <span class="soft-tag">not verified</span>{% endif %}</dd></div>
+    <div><dt>Signed in with</dt><dd>{{ {"password": "Email and password", "google.com": "Google", "dev": "Development sign-in"}.get(user.provider, user.provider) }}</dd></div>
+    <div><dt>Saved answers</dt><dd>{{ (profile.answers or {}) | length }} of 2 services</dd></div>
+    {% if learning_enabled %}<div><dt>Learning record</dt><dd id="record-state">{{ "Kept (anonymous)" if has_record else "None" }}</dd></div>{% endif %}
+  </dl>
+  <p class="hint-text hint-text--spaced">The email address is the one you sign in with and cannot be changed here.{% if support_email %} To move the account to a different address, write to {{ support_email }} from the current one.{% endif %}</p>
+
+  {# ---- business name ---- #}
+  <section class="settings-block">
+    {{ section_heading("Business name") }}
+    <form id="name-form" class="settings-form" novalidate>
+      {{ error_summary("name-errors") }}
+      {{ text_field("business_name", "Business name", hint="Optional. It appears at the top of your dashboard and nowhere else. Leave it empty to remove it.", autocomplete="organization", value=profile.business_name or "") }}
+      <div class="form-row">
+        <button class="submit-button" type="submit">Save the name</button>
+        <p class="form-ok" id="name-ok" role="status" hidden></p>
+      </div>
+    </form>
+  </section>
+
+  {# ---- password (email/password accounts only) ---- #}
+  {% if user.provider == "password" %}
+  <section class="settings-block">
+    {{ section_heading("Password") }}
+    <p class="hint-text">Changing the password signs out every other device. This one stays signed in.</p>
+    <form id="pw-form" class="settings-form" novalidate>
+      {{ error_summary("pw-errors") }}
+      {{ password_field("current_password", "Current password", autocomplete="current-password") }}
+      {{ password_field("password", "New password", hint="At least 12 characters.", autocomplete="new-password", meter=True) }}
+      {{ password_field("password2", "New password again", autocomplete="new-password") }}
+      <p class="pw-match" id="pw-match" aria-live="polite" hidden></p>
+      <div class="form-row">
+        <button class="submit-button" type="submit">Change the password</button>
+        <p class="form-ok" id="pw-ok" role="status" hidden></p>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  {# ---- learning record ---- #}
+  {% if learning_enabled and has_record %}
+  <section class="settings-block" id="record-block">
+    {{ section_heading("Learning record") }}
+    <p class="hint-text">You chose to share your spending proportions to improve the typical splits. Removing the record keeps your account and answers.</p>
+    <div class="form-row">
+      <button class="back-button" type="button" id="record-delete">Remove the learning record</button>
+      <p class="form-ok" id="record-ok" role="status" hidden></p>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ---- delete ---- #}
+  <section class="settings-block" aria-labelledby="h-del">
+    {{ section_heading("Closing the account") }}
+    <div class="danger-zone">
+      <h3 class="danger-title" id="h-del">Delete this account</h3>
+      <p>This removes the account, the answers given in either service{% if learning_enabled %}, any learning record{% endif %} and the record of when each was opened. It cannot be undone. A copy may remain in a backup for up to 30 days before it is overwritten.</p>
+      <form id="delete-form" class="settings-form" novalidate>
+        {{ error_summary("delete-errors") }}
+        {% if user.provider == "password" %}
+        {{ password_field("delete_password", "Your password", autocomplete="current-password") }}
+        {% elif user.provider == "google.com" %}
+        <p class="hint-text">You'll be asked to confirm with Google.</p>
+        {% endif %}
+        <div class="question-block" id="q-delete_confirm">
+          <label class="option-card option-card--inline">
+            <input type="checkbox" id="delete_confirm" name="delete_confirm">
+            <span class="indicator indicator--checkbox" aria-hidden="true"></span>
+            <span class="option-card-label">I understand that this cannot be undone.</span>
+          </label>
+        </div>
+        <button class="submit-button submit-button--danger" type="submit">Delete the account</button>
+      </form>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.SF_ACCOUNT = {
+    email: {{ user.email | tojson }},
+    provider: {{ user.provider | tojson }},
+    firebaseConfig: {{ firebase_config | tojson }}
+  };
+</script>
+<script type="module" src="{{ url_for('static', filename='js/account.js') }}"></script>
+{% endblock %}

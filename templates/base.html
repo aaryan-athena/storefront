@@ -13,9 +13,29 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css') }}">
-  <script>document.documentElement.classList.add("js");</script>
+  <script>
+    document.documentElement.classList.add("js");
+    // Saved answers live on the account (server side). storefront.js / allocate.js call these when present.
+    {% if user %}
+    window.SFAuth = { ready: Promise.resolve({
+      user: {{ {"email": user.email, "name": user.display_name} | tojson }},
+      saveAnswers: function (service, answers) {
+        return fetch("/api/me/answers/" + service, { method: "PUT", headers: { "Content-Type": "application/json" },
+          credentials: "same-origin", body: JSON.stringify(answers) }).catch(function () {});
+      },
+      loadAnswers: function (service) {
+        return fetch("/api/me/answers/" + service, { credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.answers; })
+          .catch(function () { return null; });
+      },
+      touch: function (service) {
+        return fetch("/api/me/opened/" + service, { method: "POST", credentials: "same-origin" }).catch(function () {});
+      }
+    }) };
+    {% endif %}
+  </script>
 </head>
-<body class="page-{{ active or 'other' }}">
+<body class="page-{{ active or 'other' }}" data-page="{{ active or 'other' }}">
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <nav class="site-nav" id="site-nav" aria-label="Main">
@@ -41,6 +61,8 @@
           <div class="account-pop">
             <p class="account-name">{{ user.display_name }}</p>
             <p class="account-email">{{ user.email }}{% if user.is_admin %} &middot; admin{% endif %}</p>
+            <a class="account-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a class="account-link" href="{{ url_for('account') }}">Account settings</a>
             <form method="post" action="{{ url_for('auth_logout') }}"><button type="submit" class="account-signout">Sign out</button></form>
           </div>
         </details>
@@ -63,7 +85,7 @@
           <span class="brand-mark" aria-hidden="true">S</span>
           <span class="brand-name">Storefront</span>
         </a>
-        <p>An independent eligibility assessment for public funding programs available to businesses in Ontario.</p>
+        <p>Public funding and spending decisions for Ontario businesses: find the programs you qualify for, then plan where the money goes.</p>
         <p class="footer-meta">{{ program_count }} programs &middot; sources verified {{ sources_verified }}</p>
       </div>
       <div class="footer-col">
@@ -74,6 +96,14 @@
           <li><a href="{{ url_for('programs') }}">Program catalogue</a></li>
           <li><a href="{{ url_for('methodology') }}">Methodology</a></li>
           <li><a href="{{ url_for('landing') }}#faq">Questions</a></li>
+          {% if user %}
+          <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+          <li><a href="{{ url_for('account') }}">Account settings</a></li>
+          {% else %}
+          <li><a href="{{ url_for('login') }}">Sign in</a></li>
+          <li><a href="{{ url_for('login', mode='signup') }}">Create an account</a></li>
+          {% endif %}
+          <li><a href="{{ url_for('privacy') }}">Privacy notice</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -86,7 +116,7 @@
       </div>
     </div>
     <div class="footer-legal">
-      <p>Storefront is not affiliated with any government. Results indicate consistency with published criteria, not entitlement. Always confirm on the program's own page before applying.</p>
+      <p>Storefront is not affiliated with any government. It lists public funding programs and suggests how to divide money between cost categories; it does not give legal, accounting or tax advice, and it does not decide any application. Results indicate consistency with published criteria, not entitlement. Always confirm on the program's own page before applying.</p>
     </div>
   </footer>
 

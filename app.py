@@ -1,7 +1,8 @@
 """Storefront web platform.
 
-Public:     /  (landing), /methodology, /login
-Signed in:  /assess (Stage 1 matching), /allocate (Stage 2 spending plan), /programs (catalogue)
+Public:     /  (landing), /methodology, /privacy, /login  (/signin, /signup, /register, /reset redirect here)
+Signed in:  /dashboard, /account, /assess (Stage 1 matching), /allocate (Stage 2 spending plan),
+            /programs (catalogue)
 Admins:     /admin (manage programs and intake dates; seed Firestore)
 
 Run locally:  python app.py   (then open http://127.0.0.1:5000). Configuration is read from .env.
@@ -23,25 +24,29 @@ from services.auth import (SESSION_COOKIE, AuthError, admin_required, cookie_sec
                            login_required, make_backend, safe_next, same_origin)
 from services.config import load_settings
 from services.repository import FirestoreBackend, GrantStore, MemoryBackend, StoreError
+from services.userdata import SERVICES, FirestoreUserBackend, MemoryUserBackend, UserData
 
 
-def create_app(settings=None, store=None):
+def create_app(settings=None, store=None, userdata=None):
     settings = settings or load_settings()
     app = Flask(__name__)
     app.json.sort_keys = False
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    if store is None:
+    if store is None or userdata is None:
         if settings.dev_fake_auth:
-            backend = MemoryBackend()
+            grants_backend, users_backend = MemoryBackend(), MemoryUserBackend()
         elif settings.firebase_admin_ready:
             from services.firebase import firestore_client
-            backend = FirestoreBackend(firestore_client(settings))
+            client = firestore_client(settings)
+            grants_backend, users_backend = FirestoreBackend(client), FirestoreUserBackend(client)
         else:
-            backend = None
-        store = GrantStore(backend, settings.cache_seconds)
+            grants_backend = users_backend = None
+        store = store or GrantStore(grants_backend, settings.cache_seconds)
+        userdata = userdata or UserData(users_backend)
     app.extensions["sf_settings"] = settings
     app.extensions["sf_store"] = store
+    app.extensions["sf_users"] = userdata
     app.extensions["sf_auth"] = make_backend(settings)
     register_routes(app)
     return app
@@ -61,6 +66,9 @@ def register_routes(app):
     def settings():
         return app.extensions["sf_settings"]
 
+    def users():
+        return app.extensions["sf_users"]
+
     @app.context_processor
     def inject_common():
         snap = store().snapshot()
@@ -72,6 +80,8 @@ def register_routes(app):
             "sources_verified": engine.SOURCES_VERIFIED,
             "current_year": now_ontario().year,
             "form": FORM,
+            "support_email": settings().support_email,
+            "learning_enabled": users().enabled,
         }
 
     @app.after_request
@@ -92,9 +102,23 @@ def register_routes(app):
     def methodology():
         return render_template("methodology.html", standalone=True, active="methodology")
 
+    @app.get("/privacy")
+    def privacy():
+        return render_template("privacy.html", active="privacy")
+
+    @app.get("/signin")
+    @app.get("/signup")
+    @app.get("/register")
+    @app.get("/reset")
+    def auth_aliases():
+        """origin/main's separate account pages are now tabs of /login."""
+        mode = {"/signup": "signup", "/register": "signup", "/reset": "reset"}.get(request.path)
+        args = {k: v for k, v in (("mode", mode), ("next", request.args.get("next"))) if v}
+        return redirect(url_for("login", **args), 301)
+
     @app.get("/login")
     def login():
-        nxt = safe_next(request.args.get("next"))
+        nxt = safe_next(request.args.get("next") or url_for("dashboard"))
         if current_user() is not None and not request.args.get("signed_out"):
             return redirect(nxt)
         s = settings()
@@ -133,6 +157,23 @@ def register_routes(app):
         resp.delete_cookie(SESSION_COOKIE, path="/")
         return resp
 
+    # ---------------- signed-in account pages ----------------
+    @app.get("/dashboard")
+    @login_required()
+    def dashboard():
+        prof = users().profile(current_user().uid)
+        return render_template("dashboard.html", active="dashboard", profile=prof,
+                               opened=prof.get("opened") or {}, saved=prof.get("saved") or {})
+
+    @app.get("/account")
+    @login_required()
+    def account():
+        u = current_user()
+        s = settings()
+        return render_template("account.html", active="account", profile=users().profile(u.uid),
+                               has_record=users().has_record(u.uid),
+                               firebase_config=s.web_config if s.firebase_web_ready else None)
+
     # ---------------- signed-in modules ----------------
     @app.get("/assess")
     @login_required()
@@ -170,8 +211,98 @@ def register_routes(app):
         if not isinstance(payload, dict):
             abort(400, description="Expected a JSON object.")
         snap = store().snapshot()
-        result = run_allocation(payload, {d["id"]: d for d in snap.active})
-        return jsonify(result), (422 if "errors" in result else 200)
+        result, record = run_allocation(payload, {d["id"]: d for d in snap.active}, users().belief_for)
+        if "errors" in result:
+            return jsonify(result), 422
+        result["saved_for_learning"] = False
+        if record is not None and payload.get("learn") is True and users().enabled:
+            try:
+                users().save_record(current_user().uid, record)
+                result["saved_for_learning"] = True
+            except Exception:
+                app.logger.exception("could not save a learning record")
+        return jsonify(result)
+
+    # ---------------- the signed-in account's own data ----------------
+    max_answers_bytes = 32_000
+
+    def refuse_cross_site():
+        return None if same_origin() else (jsonify({"error": "Cross-site request refused."}), 403)
+
+    @app.get("/api/me/answers/<service>")
+    @login_required(api=True)
+    def api_me_answers(service):
+        if service not in SERVICES:
+            abort(404)
+        return jsonify({"answers": users().answers(current_user().uid, service)})
+
+    @app.put("/api/me/answers/<service>")
+    @login_required(api=True)
+    def api_me_save_answers(service):
+        if service not in SERVICES:
+            abort(404)
+        if (bad := refuse_cross_site()):
+            return bad
+        if (request.content_length or 0) > max_answers_bytes:
+            return jsonify({"error": "Too large."}), 413
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            abort(400, description="Expected a JSON object.")
+        users().save_answers(current_user().uid, service, payload)
+        return "", 204
+
+    @app.post("/api/me/opened/<service>")
+    @login_required(api=True)
+    def api_me_opened(service):
+        if service not in SERVICES:
+            abort(404)
+        if (bad := refuse_cross_site()):
+            return bad
+        users().touch(current_user().uid, service)
+        return "", 204
+
+    @app.put("/api/me/profile")
+    @login_required(api=True)
+    def api_me_profile():
+        if (bad := refuse_cross_site()):
+            return bad
+        payload = request.get_json(silent=True) or {}
+        name = str(payload.get("business_name") or "").strip()
+        if len(name) > 120:
+            return jsonify({"errors": [{"field": "business_name", "message": "Keep the business name under 120 characters."}]}), 422
+        users().set_business_name(current_user().uid, name)
+        return jsonify({"ok": True, "business_name": name})
+
+    @app.delete("/api/me/record")
+    @login_required(api=True)
+    def api_me_delete_record():
+        if (bad := refuse_cross_site()):
+            return bad
+        users().delete_record(current_user().uid)
+        return "", 204
+
+    @app.post("/api/me/delete")
+    @login_required(api=True)
+    def api_me_delete():
+        """Delete the account and everything held for it. Needs a fresh sign-in (password or Google)."""
+        if (bad := refuse_cross_site()):
+            return bad
+        u = current_user()
+        backend = app.extensions["sf_auth"]
+        payload = request.get_json(silent=True) or {}
+        try:
+            backend.verify_fresh_token(payload.get("idToken"), u.uid)
+        except AuthError as exc:
+            return jsonify({"error": str(exc)}), 401
+        users().delete_everything(u.uid)
+        try:
+            backend.delete_user(u.uid)
+        except Exception:
+            app.logger.exception("could not delete the Firebase user")
+            return jsonify({"error": "Your data was removed, but the sign-in account could not be deleted. Try again."}), 502
+        resp = jsonify({"ok": True})
+        resp.delete_cookie(SESSION_COOKIE, path="/")
+        return resp
 
     @app.get("/api/fsa/<code>")
     @login_required(api=True)

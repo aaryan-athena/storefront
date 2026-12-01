@@ -8,8 +8,8 @@ import math
 
 import numpy as np
 
-from .allocator import (CATEGORIES, PRIOR_SHARES, Grant, Intake, NeedsConfirmation, Recommendation,
-                        Rejected, recommend, typical_range)
+from .allocator import (CATEGORIES, CATEGORY_LABELS, PRIOR_SHARES, Grant, Intake, NeedsConfirmation,
+                        Recommendation, Rejected, TargetBelief, record_from_intake, recommend, typical_range)
 
 # The Stage 2 industry dropdown. Keys are PRIOR_SHARES columns; order is the order shown.
 STAGE2_SECTORS = {
@@ -22,12 +22,13 @@ STAGE2_SECTORS = {
 }
 assert set(STAGE2_SECTORS) == set(PRIOR_SHARES), "Stage 2 options must match the cost-table columns"
 
+# Labels come from the allocator so its messages and the page agree; descriptions from origin/main.
 BUCKETS = {
-    "payroll":       ("Payroll", "Wages, salaries, benefits and payroll taxes."),
-    "compliance":    ("Compliance", "Insurance, licences, permits, accounting and legal."),
-    "overhead":      ("Overhead", "Rent, utilities, phone and internet, software, equipment upkeep."),
-    "direct":        ("Direct costs", "Stock, materials and supplies that go into what you sell."),
-    "discretionary": ("Discretionary", "Marketing extras, training, travel and other optional spending."),
+    "payroll":       (CATEGORY_LABELS["payroll"], "Wages, salaries, benefits and payroll taxes."),
+    "compliance":    (CATEGORY_LABELS["compliance"], "Insurance, licences, permits, inspections, accounting and legal filings."),
+    "overhead":      (CATEGORY_LABELS["overhead"], "Rent, utilities, phone and internet, software, repairs and upkeep."),
+    "direct":        (CATEGORY_LABELS["direct"], "Stock, ingredients, parts and supplies that go into what you sell."),
+    "discretionary": (CATEGORY_LABELS["discretionary"], "Marketing, training, events, upgrades: spending you could defer."),
 }
 assert tuple(BUCKETS) == CATEGORIES
 
@@ -122,7 +123,7 @@ def parse_allocation(p, programs_by_id):
     return intake, grants, deliberate, []
 
 
-def serialize(result, intake):
+def serialize(result, intake, belief=None):
     if isinstance(result, Rejected):
         return {"kind": "rejected", "reasons": list(result.reasons)}
     if isinstance(result, NeedsConfirmation):
@@ -144,13 +145,20 @@ def serialize(result, intake):
             "by_grant": line.by_grant, "firmness": line.firmness, "reason": line.reason,
         } for line in result.lines],
         "target": dict(zip(CATEGORIES, result.target_used)),
+        "learned": bool(belief and belief.active),
+        "segment": belief.segment if belief else intake.sector,
         "typical": {c: [float(low[i]), float(high[i])] for i, c in enumerate(CATEGORIES)},
     }
 
 
-def run_allocation(payload, programs_by_id):
+def run_allocation(payload, programs_by_id, belief_for=None):
+    """Returns (response, learning record or None). The record exists only when the owner gave
+    spending and both performance answers; the caller decides whether to keep it (opt-in)."""
     intake, grants, deliberate, errors = parse_allocation(payload or {}, programs_by_id)
     if errors:
-        return {"errors": [{"field": f, "message": m} for f, m in errors]}
-    result = recommend(intake, grants, deliberate=deliberate, rng=np.random.default_rng(0))
-    return serialize(result, intake)
+        return {"errors": [{"field": f, "message": m} for f, m in errors]}, None
+    belief = belief_for(intake.sector, intake.employees) if belief_for else TargetBelief.from_industry(intake.sector)
+    result = recommend(intake, grants, deliberate=deliberate, belief=belief, rng=np.random.default_rng())
+    response = serialize(result, intake, belief)
+    record = record_from_intake(intake) if isinstance(result, Recommendation) else None
+    return response, record

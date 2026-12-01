@@ -42,7 +42,7 @@ const MESSAGES = {
 };
 const friendly = (e) => MESSAGES[e && e.code] || (e && e.message) || "Something went wrong. Please try again.";
 
-function setMode(next) {
+function setMode(next, keepAlert) {
   mode = next;
   document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === mode)));
   document.querySelector(".auth-tabs")?.classList.toggle("is-signup", mode === "signup");
@@ -51,7 +51,7 @@ function setMode(next) {
   if (pw) pw.autocomplete = mode === "signup" ? "new-password" : "current-password";
   const submit = $("auth-submit");
   if (submit) submit.textContent = mode === "signup" ? "Create account" : "Sign in";
-  clearAlert();
+  if (!keepAlert) clearAlert();
 }
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 
@@ -138,4 +138,11 @@ $("dev-form")?.addEventListener("submit", async (ev) => {
   } catch (e) { showAlert(e.message); }
 });
 
-setMode("signin");
+// ?mode=signup / ?mode=reset (the old /signup and /reset pages) and ?deleted=1 after closing an account.
+const params = new URLSearchParams(location.search);
+setMode(params.get("mode") === "signup" ? "signup" : "signin", true);
+if (params.get("deleted")) showAlert("Your account and everything held for it have been deleted.", "ok");
+if (params.get("mode") === "reset") {
+  showAlert("Enter your email, then choose “Forgot password?” to get a reset link.", "ok");
+  $("auth-email")?.focus();
+}

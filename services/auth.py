@@ -30,6 +30,7 @@ class User:
     name: str
     email_verified: bool
     is_admin: bool
+    provider: str = "password"   # Firebase sign-in provider: "password", "google.com", or "dev"
 
     @property
     def display_name(self):
@@ -78,6 +79,19 @@ class FirebaseAuthBackend:
         cookie = self.auth.create_session_cookie(id_token, expires_in=expires)
         return cookie, claims, expires
 
+    def verify_fresh_token(self, id_token, uid):
+        """Claims for a just-issued ID token belonging to `uid` (sensitive actions), else raise AuthError."""
+        try:
+            claims = self.auth.verify_id_token(id_token or "", check_revoked=True)
+        except Exception as exc:
+            raise AuthError("Please confirm your password again.") from exc
+        if claims.get("uid") != uid or time.time() - claims.get("auth_time", 0) > 5 * 60:
+            raise AuthError("Please confirm your password again.")
+        return claims
+
+    def delete_user(self, uid):
+        self.auth.delete_user(uid)
+
     def verify(self, cookie, check_revoked=False):
         try:
             return self.auth.verify_session_cookie(cookie, check_revoked=check_revoked)
@@ -107,7 +121,7 @@ class DevAuthBackend:
         if "@" not in email or len(email) > 200:
             raise AuthError("Enter an email address.")
         name = str(payload.get("devName") or "").strip()[:80]
-        claims = {"uid": "dev-" + email, "email": email, "name": name, "email_verified": True}
+        claims = {"uid": "dev-" + email, "email": email, "name": name, "email_verified": True, "provider": "dev"}
         expires = datetime.timedelta(days=self.settings.session_days)
         return self.signer.dumps(claims), claims, expires
 
@@ -120,6 +134,14 @@ class DevAuthBackend:
             return None
 
     def revoke(self, uid):
+        pass
+
+    def verify_fresh_token(self, id_token, uid):
+        if not _is_local():
+            raise AuthError("Development sign-in only works on this computer.")
+        return {"uid": uid}
+
+    def delete_user(self, uid):
         pass
 
 
@@ -135,8 +157,9 @@ def _user_from_claims(claims, settings):
     email = (claims.get("email") or "").lower()
     verified = bool(claims.get("email_verified"))
     admin = claims.get("admin") is True or (verified and email in settings.admin_emails)
+    provider = (claims.get("firebase") or {}).get("sign_in_provider") or claims.get("provider") or "password"
     return User(claims.get("uid") or claims.get("user_id") or claims.get("sub") or "", email,
-                claims.get("name") or "", verified, admin)
+                claims.get("name") or "", verified, admin, provider)
 
 
 def current_user(check_revoked=False):

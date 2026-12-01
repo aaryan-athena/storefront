@@ -9,10 +9,11 @@ by expected value relative to the effort of applying, then helps plan how to spe
 
 | Page | Who | What it does |
 |---|---|---|
-| `/` , `/methodology` | everyone | Landing page and how ranking works |
-| `/login` | everyone | Sign in / create account (Firebase Auth: email + password, Google) |
+| `/` , `/methodology`, `/privacy` | everyone | Landing page, how ranking and allocation work, privacy notice |
+| `/login` | everyone | Sign in / create account / forgot password (Firebase Auth: email + password, Google). `/signin`, `/signup`, `/register` and `/reset` redirect here |
+| `/dashboard`, `/account` | signed in | Both services at a glance; account settings (business name, password, learning record, delete account) |
 | `/assess` | signed in | **Stage 1** - eligibility check against every program |
-| `/allocate` | signed in | **Stage 2** - splits expected grant money across payroll, compliance, overhead, direct and discretionary costs (Bayesian priors from the StatCan cost table; six industry groups) |
+| `/allocate` | signed in | **Stage 2** - splits expected grant money across payroll, compliance, overhead, direct materials and discretionary costs (Bayesian priors from the StatCan cost table; six industry groups). Opt-in learning records let the targets learn from businesses doing well |
 | `/programs` | signed in | Searchable catalogue |
 | `/admin` | admins | Edit programs and intake dates ("duration"), hide/delete/create programs, **Seed Firestore** |
 
@@ -49,7 +50,7 @@ local-only sign-in form and an in-memory program store. Never use it in producti
 
 ## Deploy
 
-The app keeps no local state (programs live in Firestore, sessions in signed cookies), so any Python host works.
+The app server keeps no local state (programs, saved answers and learning records live in Firestore; sessions in signed cookies), so any Python host works. Set the variables from `.env.example` in the host's environment.
 
 - **Render (recommended to start):** push to GitHub, then in Render choose *New → Blueprint* and pick
   the repo. `render.yaml` sets the build, start command and `/healthz` health check, and lists the
@@ -72,9 +73,9 @@ Run a production server locally on Windows: `.venv\Scripts\waitress-serve --port
 | `engine/stage2.py` | Stage 2 web adapter: the six industry options, bucket labels, input parsing. |
 | `engine/validation.py` | Checks every program before it is saved (rules, vocabularies, dates). |
 | `engine/seed.py` / `engine/catalogue.py` | Firestore seed documents; catalogue helpers. |
-| `services/` | `.env` settings, Firebase init, grant store (Firestore + cache), authentication. |
+| `services/` | `.env` settings, Firebase init, grant store (Firestore + cache), authentication, per-account data (`userdata.py`: saved answers, learning records). |
 | `app.py` | Flask routes: pages, auth, Stage 1/2 APIs, admin API. |
-| `templates/`, `static/` | Pages, styles and scripts (`auth.js`, `allocate.js`, `admin.js`, ...). |
+| `templates/`, `static/` | Pages, styles and scripts (`auth.js` sign-in, `account.js` account settings, `allocate.js`, `admin.js`, ...). |
 | `firestore.rules` | Deny-all client rules (the server uses the Admin SDK). |
 
 ## API (signed-in session cookie required)
@@ -82,10 +83,12 @@ Run a production server locally on Windows: `.venv\Scripts\waitress-serve --port
 - `POST /api/match` - Stage 1 answers in; ranked matches out (`422` with `errors[]`).
 - `POST /api/allocate` - Stage 2 inputs in; `{kind: "recommendation" | "confirm" | "rejected"}` out.
 - `GET /api/fsa/<code>`, `GET /api/programs`.
+- The signed-in account's own data: `GET/PUT /api/me/answers/<register|allocator>`, `POST /api/me/opened/<service>`,
+  `PUT /api/me/profile`, `DELETE /api/me/record` (learning record), `POST /api/me/delete` (needs a fresh sign-in).
 - Admin: `GET/PUT/DELETE /api/admin/grants[/<id>]`, `POST /api/admin/seed`.
 - `GET /healthz` (public).
 
-Business answers are evaluated in memory and never stored server-side; Firebase stores only the account. The browser keeps the current
+Answers are saved to the signed-in account (Firestore `users/{uid}`) so coming back doesn't mean starting over; deleting the account removes them. The browser keeps the current
 answers in `sessionStorage` (this tab only) so a reload doesn't lose them; "Clear answers" wipes it.
 
 Animations respect the operating system's "reduce motion" setting.

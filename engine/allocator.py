@@ -1,4 +1,3 @@
-
 """Storefront Part 2: the grant allocator.
 
 Splits a business's grant money across its five cost buckets. The starting
@@ -7,7 +6,8 @@ it becomes a target learned from the businesses in that segment that are
 doing well.
 
 Pure computation: no files, network, or notebook calls, so this module runs
-unchanged in Colab, under pytest, or behind a web server.
+unchanged in Colab, under pytest, or behind a web server. Ported from the original
+notebook (storefront.py); the web adapter lives in engine/stage2.py.
 
 Typical use:
 
@@ -28,6 +28,15 @@ from scipy.special import betainc, betaincinv
 CATEGORIES = ("payroll", "compliance", "overhead", "direct", "discretionary")
 PAYROLL, COMPLIANCE, OVERHEAD, DIRECT, DISCRETIONARY = range(len(CATEGORIES))
 K = len(CATEGORIES)
+
+# How each bucket is named to the owner.
+CATEGORY_LABELS = {
+    "payroll": "Payroll",
+    "compliance": "Compliance",
+    "overhead": "Overhead",
+    "direct": "Direct materials",
+    "discretionary": "Discretionary",
+}
 
 # Percent of spending by bucket: StatCan industry averages (the Storefront cost table).
 PRIOR_SHARES = {
@@ -206,7 +215,7 @@ def _flags(reported, p, sector) -> list[Flag]:
         if not (unusual or risky):
             continue
         usual = (f"under {_pct(high[i])}" if low[i] < 0.01 else f"between {_pct(low[i])} and {_pct(high[i])}")
-        msg = f"{name.capitalize()} is {_pct(reported[i])} of the spending you entered. For {noun} it is usually {usual}"
+        msg = f"{CATEGORY_LABELS[name]} is {_pct(reported[i])} of the spending you entered. For {noun} it is usually {usual}"
         msg += f"; {_odds(p[i])} report a figure this far out." if unusual else "."
         if i == COMPLIANCE and (risky or reported[i] < low[i]):
             msg += (" Almost nothing spent here can mean a lapsed insurance policy, license, or permit, "
@@ -518,7 +527,7 @@ def recommend(intake: Intake, grants: Sequence[Grant], *,
         if len(extreme) >= REJECT_MIN_BUCKETS:
             return Rejected((
                 f"These figures are far outside anything typical for {SECTOR_NOUN[prior_key(intake.sector)]}: "
-                f"{', '.join(extreme)}. Check that each amount is last year's dollars, entered in the right bucket.",))
+                f"{', '.join(CATEGORY_LABELS[c].lower() for c in extreme)}. Check that each amount is last year's dollars, entered in the right bucket.",))
         pending = tuple(f for f in _flags(reported, p, intake.sector) if f.category not in deliberate)
         if pending:
             return NeedsConfirmation(pending)

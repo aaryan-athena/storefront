@@ -12,6 +12,7 @@ from engine.validation import validate_grant
 from services.auth import safe_next
 from services.config import Settings
 from services.repository import GrantStore, MemoryBackend
+from services.userdata import MemoryUserBackend, UserData
 
 ADMIN = "admin@example.com"
 BASE = {
@@ -24,7 +25,7 @@ BASE = {
 @pytest.fixture
 def app():
     settings = Settings(dev_fake_auth=True, admin_emails=frozenset({ADMIN}), cache_seconds=0, secret_key="test")
-    a = create_app(settings, GrantStore(MemoryBackend(), cache_seconds=0))
+    a = create_app(settings, GrantStore(MemoryBackend(), cache_seconds=0), UserData(MemoryUserBackend()))
     a.config["TESTING"] = True
     return a
 
@@ -220,3 +221,129 @@ def test_admin_rejects_cross_site_writes(client):
     login(client, ADMIN)
     r = client.post("/api/admin/seed", json={}, headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
+
+
+# ---------------- merged from origin/main: allocator behaviour ----------------
+def test_future_year_rejected(client):
+    login(client)
+    r = client.post("/api/match", json={**BASE, "year_started": datetime.date.today().year + 1})
+    assert r.status_code == 422 and r.get_json()["errors"][0]["field"] == "year_started"
+
+
+def test_allocate_rejects_impossible_figures(client):
+    login(client)
+    spend = {"payroll": 0, "compliance": 0, "overhead": 0, "direct": 0, "discretionary": 100000}
+    d = client.post("/api/allocate", json={"sector": "retail", "employees": 3, "spending": spend,
+                                           "grants": [{"name": "X", "amount": 5000}]}).get_json()
+    assert d["kind"] == "rejected" and d["reasons"]
+
+
+def test_confirm_message_uses_friendly_labels(client):
+    login(client)
+    d = client.post("/api/allocate", json={"sector": "retail", "employees": 4, "spending": {**SPEND, "compliance": 0},
+                                           "grants": [{"name": "X", "amount": 5000}]}).get_json()
+    f = next(f for f in d["flags"] if f["category"] == "compliance")
+    assert f["message"].startswith("Compliance is") and "lapsed insurance" in f["message"]
+
+
+def test_admin_restricted_grant_stays_within_its_buckets(client):
+    login(client, ADMIN)
+    client.post("/api/admin/seed", json={})
+    g = next(g for g in client.get("/api/admin/grants").get_json()["grants"] if g["id"] == "canada_summer_jobs")
+    g["allowed_buckets"] = ["payroll"]
+    assert client.put("/api/admin/grants/canada_summer_jobs", json=g).status_code == 200
+    d = client.post("/api/allocate", json={"sector": "retail", "employees": 4, "spending": SPEND, "deliberate": ["compliance"],
+                                           "grants": [{"id": "canada_summer_jobs", "amount": 5000},
+                                                      {"name": "Open money", "amount": 5000}]}).get_json()
+    assert d["kind"] == "recommendation"
+    name = g["name"]
+    by = {l["category"]: l["by_grant"] for l in d["lines"]}
+    assert by["payroll"].get(name) == 5000
+    assert all(name not in v for k, v in by.items() if k != "payroll")
+
+
+def test_learning_moves_target_once_enough_businesses_do_well():
+    from engine.allocator import Record, industry_average, learn_target
+    t0 = industry_average("retail")
+    shares = (0.25, 0.05, 0.20, 0.45, 0.05)
+    recs = [Record("retail", 3, shares, "up", "making") for _ in range(40)]
+    belief = learn_target("retail", 3, recs)
+    assert belief.active and belief.mean != tuple(t0)
+    assert not learn_target("retail", 3, recs[:10]).active
+
+
+def test_learning_record_is_opt_in_and_used(app, client):
+    login(client)
+    body = {"sector": "retail", "employees": 4, "spending": SPEND, "deliberate": ["compliance"],
+            "revenue_trend": "up", "profit_status": "making", "grants": [{"name": "X", "amount": 5000}]}
+    assert client.post("/api/allocate", json=body).get_json()["saved_for_learning"] is False
+    d = client.post("/api/allocate", json={**body, "learn": True}).get_json()
+    assert d["saved_for_learning"] is True and not d["learned"]
+    users = app.extensions["sf_users"]
+    assert len(users.records()) == 1
+    # Without both performance answers there is nothing to learn from, even when opted in.
+    d = client.post("/api/allocate", json={**body, "learn": True, "profit_status": ""}).get_json()
+    assert d["saved_for_learning"] is False
+    # Enough businesses doing well: the target is learned.
+    for i in range(40):
+        users.backend.put_record(f"u{i}", {"sector": "retail", "employees": 3, "shares": [0.25, 0.05, 0.2, 0.45, 0.05],
+                                           "revenue_trend": "up", "profit_status": "making"})
+    users._records = None
+    assert client.post("/api/allocate", json=body).get_json()["learned"] is True
+    assert client.delete("/api/me/record").status_code == 204
+
+
+# ---------------- merged from origin/main: account pages ----------------
+def test_account_pages(client):
+    assert client.get("/privacy").status_code == 200
+    for path in ("/dashboard", "/account"):
+        assert client.get(path).status_code == 302
+    for old, mode in (("/signup", "mode=signup"), ("/register", "mode=signup"), ("/reset", "mode=reset")):
+        r = client.get(old)
+        assert r.status_code == 301 and mode in r.headers["Location"]
+    assert client.get("/signin").headers["Location"].endswith("/login")
+    login(client)
+    assert client.get("/dashboard").status_code == 200
+    assert client.get("/account").status_code == 200
+
+
+def test_login_defaults_to_dashboard(client):
+    r = client.post("/auth/session", json={"devEmail": "a@example.com"})
+    assert r.get_json()["next"] == "/assess"  # no next given to the API: module default
+    login(client)
+    assert client.get("/login").headers["Location"].endswith("/dashboard")
+
+
+def test_saved_answers_and_profile(client):
+    login(client)
+    assert client.get("/api/me/answers/register").get_json() == {"answers": None}
+    assert client.put("/api/me/answers/register", json=BASE).status_code == 204
+    assert client.get("/api/me/answers/register").get_json()["answers"]["fsa"] == "P3A"
+    assert client.post("/api/me/opened/allocator").status_code == 204
+    assert client.put("/api/me/answers/nope", json={}).status_code == 404
+    assert client.put("/api/me/profile", json={"business_name": "Corner Shop"}).get_json()["business_name"] == "Corner Shop"
+    html = client.get("/dashboard").data.decode()
+    assert "Corner Shop" in html and "Answers saved" in html and "Opened" in html
+    r = client.put("/api/me/answers/register", json=BASE, headers={"Origin": "https://evil.example"})
+    assert r.status_code == 403
+
+
+def test_answers_are_per_account(app):
+    a, b = app.test_client(), app.test_client()
+    login(a, "a@example.com")
+    login(b, "b@example.com")
+    a.put("/api/me/answers/register", json=BASE)
+    assert b.get("/api/me/answers/register").get_json()["answers"] is None
+
+
+def test_delete_account_removes_everything(app, client):
+    login(client)
+    client.put("/api/me/answers/register", json=BASE)
+    client.post("/api/allocate", json={"sector": "retail", "employees": 4, "spending": SPEND, "deliberate": ["compliance"],
+                                       "revenue_trend": "up", "profit_status": "making", "learn": True,
+                                       "grants": [{"name": "X", "amount": 5000}]})
+    users = app.extensions["sf_users"]
+    assert users.backend.users and users.backend.records
+    assert client.post("/api/me/delete", json={}).status_code == 200
+    assert not users.backend.users and not users.backend.records
+    assert client.get("/dashboard").status_code == 302  # signed out
