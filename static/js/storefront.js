@@ -242,7 +242,10 @@
     var body = Object.assign({}, p); delete body.owns_building_choice;
     var started = Date.now();
     fetch("/api/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
+      .then(function (r) {
+        if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/assess"); throw new Error("signed out"); }
+        return r.json().then(function (d) { return { status: r.status, data: d }; });
+      })
       .then(function (res) {
         if (res.data && res.data.errors) { showErrors(res.data.errors); return; }
         if (res.status !== 200) throw new Error("HTTP " + res.status);
@@ -265,6 +268,7 @@
   var CHECK = $("tpl-check-icon").innerHTML;
   var GROUPS = [
     { key: "grant", title: "Grants, credits and rebates" },
+    { key: "contest", title: "Contests and awards" },
     { key: "public_loan", title: "Public loans" },
     { key: "private_loan", title: "Private loans" }
   ];
@@ -274,6 +278,7 @@
     var t = '<span class="status-tag tag-' + esc(m.status) + '">' + esc(m.status_text) + "</span>";
     if (m.is_loan) t += '<span class="status-tag tag-loan">' + (m.is_private ? "Private loan" : "Loan") + ": repayable</span>";
     if (m.is_equity) t += '<span class="status-tag tag-loan">Equity: investors take shares</span>';
+    if (m.is_contest) t += '<span class="status-tag tag-contest">Contest: competitive</span>';
     return t;
   }
   function programHtml(m, i) {
@@ -316,12 +321,12 @@
     $("sf-sub").textContent = n === 0
       ? "None of the " + d.checked + " programs reviewed is consistent with the answers provided." +
         (c ? " " + plural(c, "program matches", "programs match") + " but " + (c === 1 ? "is" : "are") + " closed at present." : "")
-      : "Grants, credits and rebates are listed first, then public loans, then private loans, each ordered by estimated value relative to the effort of applying." +
+      : "Grants, credits and rebates are listed first, then contests, then public loans, then private loans, each ordered by estimated value relative to the effort of applying." +
         (c ? " A further " + plural(c, "program is", "programs are") + " consistent with the answers but closed at present." : "");
     $("sf-loc").textContent = "Postal code " + d.fsa + " was read as " + d.community + ", " + d.region + (d.rural ? " (rural area)." : ".");
 
     $("sf-tiles").innerHTML = n === 0 && c === 0 ? "" :
-      tile(byGroup.grant.length, "Grants, credits & rebates", "tile--gold") +
+      tile(byGroup.grant.length + byGroup.contest.length, "Grants, credits & awards", "tile--gold") +
       tile(byGroup.public_loan.length, "Public loans") +
       tile(byGroup.private_loan.length, "Private loans") +
       tile(c, "Fit, but closed now", "tile--muted");
@@ -336,13 +341,19 @@
       GROUPS.forEach(function (g) { if (byGroup[g.key].length) html += section(g.title, byGroup[g.key]); });
     }
     if (c) html += section("Consistent with the answers, but closed at present", d.closed, "result-group--closed");
+    var grantable = d.open.filter(function (m) { return m.group === "grant" || m.group === "contest"; }).length;
+    if (grantable) {
+      html = '<aside class="plan-cta no-print"><div><p class="eyebrow eyebrow-dark">Next step</p>' +
+        '<h2 class="display-sm">Plan how to spend the money</h2>' +
+        '<p>Choose the grants you expect to receive and see how to split them across payroll, compliance, overhead, direct costs and discretionary spending, compared with similar businesses.</p></div>' +
+        '<a class="btn btn-primary btn-lg" href="' + esc(CFG.allocateUrl) + '">Open the spending plan <span class="btn-arrow" aria-hidden="true">&rarr;</span></a></aside>' + html;
+    }
     $("sf-results-body").innerHTML = html;
     setFilter("all");
 
     $("sf-footer").innerHTML = esc(d.checked + " programs were reviewed." +
       (n ? " The order is an estimate: the amount a program typically provides, multiplied by the proportion of applications that succeed, divided by the hours required to apply." : "") +
-      " Program rules last reviewed " + d.data_current_as_of +
-      (d.days_since_review > 90 ? ", which is more than three months ago. Treat intake dates as a starting point and confirm them on each program's own page." : ".")) +
+      " Open and closed status was worked out from each program's saved intake dates as of " + d.checked_at + " (Ontario time).") +
       ' <a class="inline-link" href="' + esc(CFG.methodologyUrl) + '">How programs are ranked</a>';
   }
 

@@ -1,4 +1,5 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
+# Values marked `sync: false` are entered in the Render dashboard (they are secrets or per-project).
 services:
   - type: web
     name: storefront
@@ -10,3 +11,21 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: FIREBASE_APP_ID
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false

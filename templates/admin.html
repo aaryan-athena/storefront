@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Admin · Storefront{% endblock %}
+
+{% block body %}
+<header class="page-hero page-hero--admin">
+  <div class="wide-inner">
+    <p class="eyebrow anim-rise" style="--d:0">Administration</p>
+    <h1 class="page-title anim-rise" style="--d:1">Programs &amp; intake dates</h1>
+    <p class="page-lede anim-rise" style="--d:2">Edit program details, intake windows and round deadlines. Changes go live for everyone within a minute.</p>
+  </div>
+</header>
+
+<main id="main" class="admin" tabindex="-1">
+  <div class="wide-inner">
+    <section class="admin-top">
+      <div class="admin-status" id="ad-status" aria-live="polite">
+        <p class="admin-status-line"><span class="dot dot--busy"></span> Loading…</p>
+      </div>
+      <div class="admin-seed">
+        <h2 class="display-sm">Seed Firestore</h2>
+        <p>Copy the bundled program data (<span id="ad-bundled-count">all programs</span> and their intake dates) into Firestore. By default only programs that aren't there yet are added, so your edits are kept.</p>
+        <label class="switch">
+          <input type="checkbox" id="ad-overwrite">
+          <span class="switch-track" aria-hidden="true"><span></span></span>
+          <span>Overwrite existing programs (discards edits)</span>
+        </label>
+        <button type="button" class="btn btn-primary" id="ad-seed">Seed Firestore</button>
+      </div>
+    </section>
+
+    <div class="cat-toolbar admin-toolbar">
+      <label class="cat-search">
+        <span class="sr-only">Search programs</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input type="search" id="ad-q" placeholder="Search by name, ID or funder" autocomplete="off">
+      </label>
+      <div class="chip-group" role="group" aria-label="Filter">
+        <button type="button" class="chip is-on" data-af="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-af="open" aria-pressed="false">Open now</button>
+        <button type="button" class="chip" data-af="dated" aria-pressed="false">Has intake dates</button>
+        <button type="button" class="chip" data-af="closed" aria-pressed="false">Closed</button>
+        <button type="button" class="chip" data-af="hidden" aria-pressed="false">Hidden</button>
+        <button type="button" class="btn btn-gold admin-new" id="ad-new">+ New program</button>
+      </div>
+      <p class="cat-count"><strong id="ad-count">0</strong> programs shown</p>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th scope="col">Program</th><th scope="col">Level</th><th scope="col">Status now</th><th scope="col">Intake</th><th scope="col">Updated</th></tr></thead>
+        <tbody id="ad-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+{# ---------- Edit drawer ---------- #}
+<div class="drawer-scrim" id="ad-scrim" hidden></div>
+<aside class="drawer" id="ad-drawer" role="dialog" aria-modal="true" aria-labelledby="ad-title" hidden>
+  <form id="ad-form" novalidate>
+    <header class="drawer-head">
+      <div>
+        <p class="eyebrow eyebrow-dark" id="ad-kicker">Edit program</p>
+        <h2 class="display-sm" id="ad-title">Program</h2>
+      </div>
+      <button type="button" class="icon-button" id="ad-close" aria-label="Close">&times;</button>
+    </header>
+
+    <div class="drawer-body">
+      <div class="error-summary" id="ad-errors" role="alert" hidden><p class="error-summary-heading">Please fix the following</p><ul class="error-summary-list" id="ad-error-list"></ul></div>
+
+      <fieldset class="drawer-section">
+        <legend>Basics</legend>
+        <label class="af">ID <input class="text-input" name="id" pattern="[a-z0-9_]+" maxlength="80" required><span class="af-hint">Lowercase letters, digits and underscores. Can't be changed later.</span></label>
+        <label class="af">Name <input class="text-input" name="name" required></label>
+        <label class="af">Funder / body <input class="text-input" name="body" required></label>
+        <div class="af-row">
+          <label class="af">Level <input class="text-input" name="level" list="ad-levels" required></label>
+          <label class="af">Instrument <input class="text-input" name="instrument" required></label>
+        </div>
+        <datalist id="ad-levels"></datalist>
+        <label class="af">Program URL <input class="text-input" name="url" type="url" required></label>
+        <label class="af">How you get it <textarea class="text-input" name="how_you_get_it" rows="2" required></textarea></label>
+        <label class="switch"><input type="checkbox" name="active"><span class="switch-track" aria-hidden="true"><span></span></span><span>Visible on the platform</span></label>
+      </fieldset>
+
+      <fieldset class="drawer-section">
+        <legend>Amount &amp; effort</legend>
+        <label class="af">Amount shown to users <input class="text-input" name="amount_text" required></label>
+        <div class="af-row af-row-3">
+          <label class="af">Typical amount ($) <input class="text-input" name="typical_amount" type="number" min="0" step="1" required></label>
+          <label class="af">Effort (hours) <input class="text-input" name="effort_hours" type="number" min="0.5" step="0.5" required></label>
+          <label class="af">Approval prior (0–1) <input class="text-input" name="approval_prior" type="number" min="0" max="1" step="0.01" required></label>
+        </div>
+        <label class="af">Typical amount source <input class="text-input" name="typical_source" placeholder="e.g. stated maximum"></label>
+      </fieldset>
+
+      <fieldset class="drawer-section">
+        <legend>Status &amp; duration</legend>
+        <label class="af">Default status <select class="dropdown-select" name="status">{% for s in statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+          <span class="af-hint">Used when no intake window applies. Windows below override it automatically.</span></label>
+        <div class="af">
+          <span class="af-label">Intake windows</span>
+          <span class="af-hint">Ontario time. Leave opening blank for "open now until…", or closing blank for "no closing date". Without a time, a window opens at 00:00 and closes at 23:59.</span>
+          <div id="ad-windows" class="window-list"></div>
+          <button type="button" class="back-button af-add" id="ad-add-window">+ Add window</button>
+        </div>
+        <label class="af">Yearly round deadlines <input class="text-input" name="deadlines" placeholder="01-31, 04-30, 07-31"><span class="af-hint">MM-DD, comma-separated. Adds "next round deadline" to the status text.</span></label>
+        <p class="live-preview" id="ad-preview"></p>
+      </fieldset>
+
+      <fieldset class="drawer-section">
+        <legend>Confirm before applying</legend>
+        <label class="af"><span class="sr-only">One item per line</span><textarea class="text-input" name="check_first" rows="5" placeholder="One item per line"></textarea></label>
+      </fieldset>
+
+      <fieldset class="drawer-section">
+        <legend>Eligibility rules</legend>
+        <label class="af"><span class="sr-only">Rules JSON</span><textarea class="text-input code" name="rules" rows="8" spellcheck="false"></textarea>
+          <span class="af-hint">JSON. Allowed keys: {{ rule_keys | join(", ") }}.</span></label>
+      </fieldset>
+
+      <fieldset class="drawer-section">
+        <legend>Stage 2: what the grant can pay for</legend>
+        <p class="af-hint">Leave all unticked if the money can go anywhere (it is still kept off payroll).</p>
+        <div class="option-cards option-cards--grid-2">
+          {% for key, (label, desc) in buckets.items() %}
+          <label class="option-card"><input type="checkbox" name="allowed_buckets" value="{{ key }}"><span class="indicator indicator--checkbox" aria-hidden="true"></span><span class="option-card-label">{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <p class="af-hint" id="ad-updated"></p>
+    </div>
+
+    <footer class="drawer-foot">
+      <button type="button" class="text-button danger" id="ad-delete">Delete program</button>
+      <span class="drawer-foot-right">
+        <button type="button" class="back-button" id="ad-cancel">Cancel</button>
+        <button type="submit" class="submit-button" id="ad-save">Save changes</button>
+      </span>
+    </footer>
+  </form>
+</aside>
+
+<div class="toast" id="ad-toast" role="status" aria-live="polite" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+{% endblock %}

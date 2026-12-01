@@ -12,6 +12,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23011F5B'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23BD9B60' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css') }}">
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="page-{{ active or 'other' }}">
@@ -27,10 +28,28 @@
         <span></span><span></span><span></span>
       </button>
       <div class="nav-links" id="nav-links">
-        <a href="{{ url_for('landing') }}#how">How it works</a>
+        {% if user %}
+        <a href="{{ url_for('assess') }}" class="{{ 'is-active' if active == 'assess' }}" {% if active == 'assess' %}aria-current="page"{% endif %}>Eligibility</a>
+        <a href="{{ url_for('allocate') }}" class="{{ 'is-active' if active == 'allocate' }}" {% if active == 'allocate' %}aria-current="page"{% endif %}>Spending plan</a>
         <a href="{{ url_for('programs') }}" class="{{ 'is-active' if active == 'programs' }}" {% if active == 'programs' %}aria-current="page"{% endif %}>Programs</a>
         <a href="{{ url_for('methodology') }}" class="{{ 'is-active' if active == 'methodology' }}" {% if active == 'methodology' %}aria-current="page"{% endif %}>Methodology</a>
-        <a href="{{ url_for('assess') }}" class="nav-cta {{ 'is-active' if active == 'assess' }}">Check eligibility <span aria-hidden="true">&rarr;</span></a>
+        {% if user.is_admin %}
+        <a href="{{ url_for('admin') }}" class="{{ 'is-active' if active == 'admin' }}" {% if active == 'admin' %}aria-current="page"{% endif %}>Admin</a>
+        {% endif %}
+        <details class="account-menu">
+          <summary aria-label="Account menu for {{ user.display_name }}"><span class="avatar" aria-hidden="true">{{ user.initials }}</span></summary>
+          <div class="account-pop">
+            <p class="account-name">{{ user.display_name }}</p>
+            <p class="account-email">{{ user.email }}{% if user.is_admin %} &middot; admin{% endif %}</p>
+            <form method="post" action="{{ url_for('auth_logout') }}"><button type="submit" class="account-signout">Sign out</button></form>
+          </div>
+        </details>
+        {% else %}
+        <a href="{{ url_for('landing') }}#how">How it works</a>
+        <a href="{{ url_for('methodology') }}" class="{{ 'is-active' if active == 'methodology' }}" {% if active == 'methodology' %}aria-current="page"{% endif %}>Methodology</a>
+        <a href="{{ url_for('login') }}" class="{{ 'is-active' if active == 'login' }}">Sign in</a>
+        <a href="{{ url_for('assess') }}" class="nav-cta">Check eligibility <span aria-hidden="true">&rarr;</span></a>
+        {% endif %}
       </div>
     </div>
   </nav>
@@ -45,12 +64,13 @@
           <span class="brand-name">Storefront</span>
         </a>
         <p>An independent eligibility assessment for public funding programs available to businesses in Ontario.</p>
-        <p class="footer-meta">{{ program_count }} programs &middot; rules last reviewed {{ data_current_as_of }}</p>
+        <p class="footer-meta">{{ program_count }} programs &middot; sources verified {{ sources_verified }}</p>
       </div>
       <div class="footer-col">
         <h2>Platform</h2>
         <ul>
           <li><a href="{{ url_for('assess') }}">Check eligibility</a></li>
+          <li><a href="{{ url_for('allocate') }}">Spending plan</a></li>
           <li><a href="{{ url_for('programs') }}">Program catalogue</a></li>
           <li><a href="{{ url_for('methodology') }}">Methodology</a></li>
           <li><a href="{{ url_for('landing') }}#faq">Questions</a></li>

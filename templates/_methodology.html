@@ -55,12 +55,16 @@
     premise conditions are met.
   </p>
   <p class="lede lede--muted" data-reveal>
+    Where a program publishes intake windows or round deadlines, they are saved with the program, so a
+    program switches between open and closed automatically as those dates pass.
+  </p>
+  <p class="lede lede--muted" data-reveal>
     When a program matches all criteria but has no open intake, it is placed in the "Consistent with
     the answers, but closed at present" group at the bottom of the list.
   </p>
 
   <p class="final-footnote">
-    {{ program_count }} programs were reviewed. Program rules last reviewed {{ data_current_as_of }}.
+    {{ program_count }} programs are checked. Program sources were verified {{ sources_verified }}; open and closed status is worked out from each program's saved intake dates at the moment you run the assessment (Ontario time).
     <a class="inline-link" href="{{ url_for('programs') }}">Browse the catalogue</a>
   </p>
 </main>

@@ -2,34 +2,39 @@
 
 from collections import Counter
 
-from .data import (AGE_BANDS, EXPENSES, GRANTS, MUNICIPALITIES, ORG_TYPES, OWNERSHIP, PREMISES,
-                   REVENUE_BANDS, SECTORS, STATUS_TEXT)
+from .clock import live_status, now_ontario
+from .data import (AGE_BANDS, EXPENSES, MUNICIPALITIES, ORG_TYPES, OWNERSHIP, PLACES, PREMISES,
+                   REVENUE_BANDS, SECTORS)
+from .matching import kind_flags
 
 LEVELS = {"municipal": "Municipal", "provincial": "Provincial", "federal": "Federal",
           "other": "Non-profit & private"}
-KINDS = {"grant": "Grants & support", "credit": "Tax credits", "loan": "Public loans",
-         "private": "Private loans", "equity": "Equity"}
+KINDS = {"grant": "Grants & support", "credit": "Tax credits", "contest": "Contests & awards",
+         "loan": "Public loans", "private": "Private loans", "equity": "Equity"}
 
 
 def level_of(g):
     lv = g["level"]
-    if lv.startswith(("City of", "Ottawa")) or lv == "Municipal":
+    if lv.startswith(("City of", "Ottawa", "Municipal", "Toronto and Ottawa")):
         return "municipal"
     if lv.startswith("Provincial"):
         return "provincial"
-    if lv.startswith("Federal") or lv == "Rural Ontario":
+    if lv.startswith(("Federal", "Rural Ontario", "Community Futures")):
         return "federal"
     return "other"
 
 
 def kind_of(g):
     ins = g["instrument"].lower()
-    if g["level"] == "Private lender":
+    f = kind_flags(g)
+    if f["is_private"]:
         return "private"
-    if "equity" in ins:
+    if f["is_equity"]:
         return "equity"
-    if "loan" in ins and "grant" not in ins:
+    if f["is_loan"]:
         return "loan"
+    if f["is_contest"]:
+        return "contest"
     if "tax credit" in ins:
         return "credit"
     return "grant"
@@ -47,6 +52,10 @@ def rules_summary(r):
     out = []
     if "municipalities" in r:
         out.append("Located in " + " or ".join(MUNICIPALITIES[m] for m in r["municipalities"]))
+    if "places" in r:
+        out.append("Located in " + " or ".join(PLACES[p]["name"] for p in r["places"] if p in PLACES))
+    if r.get("no_local_programs"):
+        out.append("Where no local program is listed")
     if "not_municipalities" in r:
         out.append("Outside " + ", ".join(MUNICIPALITIES[m] for m in r["not_municipalities"]))
     if "regions" in r:
@@ -90,14 +99,16 @@ def rules_summary(r):
     return out
 
 
-def catalogue():
+def catalogue(grants, dates_by_id):
+    now = now_ontario()
     items = []
-    for g in GRANTS:
+    for g in grants:
+        status, status_text = live_status(g, dates_by_id.get(g["id"]), now)
         items.append({
             "id": g["id"], "name": g["name"], "body": g["body"], "level": level_of(g),
             "level_text": LEVELS[level_of(g)], "kind": kind_of(g), "kind_text": KINDS[kind_of(g)],
             "instrument": g["instrument"], "amount_text": g["amount_text"], "url": g["url"],
-            "status": g["status"], "status_text": STATUS_TEXT[g["status"]],
+            "status": status, "status_text": status_text,
             "eligibility": rules_summary(g["rules"]), "check_first": g["check_first"],
             "effort_hours": g["effort_hours"],
         })
@@ -105,14 +116,17 @@ def catalogue():
     return items
 
 
-def site_stats():
-    levels = Counter(level_of(g) for g in GRANTS)
-    kinds = Counter(kind_of(g) for g in GRANTS)
+def site_stats(grants, dates_by_id):
+    now = now_ontario()
+    levels = Counter(level_of(g) for g in grants)
+    kinds = Counter(kind_of(g) for g in grants)
+    statuses = [live_status(g, dates_by_id.get(g["id"]), now)[0] for g in grants]
     return {
-        "programs": len(GRANTS),
+        "programs": len(grants),
         "municipal": levels["municipal"], "provincial": levels["provincial"],
         "federal": levels["federal"], "other": levels["other"],
-        "non_repayable": kinds["grant"] + kinds["credit"],
-        "open_now": sum(1 for g in GRANTS if g["status"] in ("open", "rolling", "filing")),
+        "non_repayable": kinds["grant"] + kinds["credit"] + kinds["contest"],
+        "open_now": sum(1 for s in statuses if s in ("open", "rolling", "filing")),
         "sectors": len(SECTORS),
+        "places": len({p for g in grants for p in g["rules"].get("places", [])}),
     }

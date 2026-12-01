@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Spending plan · Storefront{% endblock %}
+
+{% block body %}
+<header class="header-band header-band--assess">
+  <div class="header-inner">
+    <p class="eyebrow">Stage 2 &middot; Spending plan</p>
+    <h1 class="header-title header-title--gold">Plan how to spend your grant money</h1>
+    <p class="header-subtitle">Storefront splits the grants you expect across five kinds of cost, compared with what similar businesses spend, and explains each line.</p>
+    <div class="header-spacer"></div>
+  </div>
+</header>
+
+<main class="main-column main-column--results" id="main" tabindex="-1">
+  <div class="error-summary" id="al-errors" role="alert" tabindex="-1" hidden>
+    <p class="error-summary-heading">Please correct the following</p>
+    <ul class="error-summary-list" id="al-error-list"></ul>
+  </div>
+
+  <form id="al-form" novalidate autocomplete="off">
+    <section aria-labelledby="al-sec-1">
+      <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-1">1 &middot; Your business</h2></div>
+      <div class="side-by-side-row">
+        <div class="question-block" id="q-sector">
+          <label class="question-label" for="al-sector">Industry</label>
+          <p class="hint-text" id="al-sector-hint">The plan compares you with published cost averages, which exist for these six industry groups.</p>
+          <select class="dropdown-select" id="al-sector" aria-describedby="al-sector-hint">
+            <option value="">Select</option>
+            {% for k, v in sectors.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="question-block" id="q-employees">
+          <label class="question-label" for="al-employees">People working in the business</label>
+          <p class="hint-text">Including the owner; part-time as full-time equivalents.</p>
+          <input class="number-input" type="number" id="al-employees" min="1" inputmode="numeric">
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="al-sec-2">
+      <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-2">2 &middot; Grants to plan for</h2></div>
+      <fieldset class="question-block" id="q-grants">
+        <legend class="question-label">Which grants do you expect to receive?</legend>
+        <p class="hint-text">Amounts start at each program's typical award; change them to what you expect. Loans aren't included, because they have to be repaid.</p>
+        <div id="al-grant-list" class="grant-pick-list"></div>
+        <p class="al-empty" id="al-no-results" hidden>
+          No eligibility results in this browser yet. <a href="{{ url_for('assess') }}">Run the eligibility check</a> to pick from your matches, or plan with a hypothetical amount below.
+        </p>
+        <div id="al-custom-list" class="grant-pick-list"></div>
+        <button type="button" class="back-button al-add" id="al-add-custom">+ Add a hypothetical grant</button>
+      </fieldset>
+    </section>
+
+    <section aria-labelledby="al-sec-3">
+      <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-3">3 &middot; Last year's spending <span class="optional">(optional)</span></h2></div>
+      <p class="hint-text">Without these, the plan follows the usual split for your industry. With them, it aims the money at the gaps.</p>
+      <div class="spend-grid" id="q-spending">
+        {% for key, (label, desc) in buckets.items() %}
+        <label class="spend-field">
+          <span class="spend-label"><span class="swatch swatch--{{ key }}" aria-hidden="true"></span>{{ label }}</span>
+          <span class="spend-desc">{{ desc }}</span>
+          <span class="money-input"><span aria-hidden="true">$</span><input type="number" min="0" step="100" inputmode="decimal" data-bucket="{{ key }}" aria-label="{{ label }} spending last year, in dollars"></span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="spend-total" id="al-spend-total" aria-live="polite"></p>
+      <div class="option-cards option-cards--grid-2 al-books">
+        <label class="option-card"><input type="radio" name="from_books" value="books"><span class="indicator indicator--radio" aria-hidden="true"></span><span class="option-card-label">From my books or accounts</span></label>
+        <label class="option-card"><input type="radio" name="from_books" value="estimate" checked><span class="indicator indicator--radio" aria-hidden="true"></span><span class="option-card-label">My best estimates</span></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="al-sec-4">
+      <div class="section-heading-wrap"><h2 class="section-heading" id="al-sec-4">4 &middot; How the business is doing <span class="optional">(optional)</span></h2></div>
+      <fieldset class="question-block">
+        <legend class="question-label">Revenue compared with the same months last year</legend>
+        <div class="option-cards option-cards--row-3">
+          {% for k, v in trends.items() %}<label class="option-card"><input type="radio" name="revenue_trend" value="{{ k }}"><span class="indicator indicator--radio" aria-hidden="true"></span><span class="option-card-label">{{ v }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="question-block">
+        <legend class="question-label">Profit</legend>
+        <div class="option-cards option-cards--row-3">
+          {% for k, v in profits.items() %}<label class="option-card"><input type="radio" name="profit_status" value="{{ k }}"><span class="indicator indicator--radio" aria-hidden="true"></span><span class="option-card-label">{{ v }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+    </section>
+
+    <div class="step-nav">
+      <button class="text-button" type="button" id="al-reset">Clear</button>
+      <button class="submit-button submit-button--gold" type="submit" id="al-go">Build my spending plan <span class="btn-arrow" aria-hidden="true">&rarr;</span></button>
+    </div>
+  </form>
+
+  <section id="al-result" class="al-result" aria-live="polite" tabindex="-1" hidden></section>
+</main>
+
+<div class="chart-tip" id="al-tip" role="tooltip" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.SF_PLAN = {
+    sectors: {{ sectors | tojson }},
+    buckets: {{ buckets | tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/allocate.js') }}" defer></script>
+{% endblock %}

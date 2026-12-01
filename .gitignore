@@ -5,12 +5,19 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# Secrets: Firebase config and service-account keys
+.env
+.env.*
+!.env.example
+*service-account*.json
+*-firebase-adminsdk-*.json
+
 # Local reference material (not part of the deployed app)
 design/
 storefront.py
+storefront_new.py
 
-# Environment and editor files
-.env
+# Editor / OS files
 .vscode/
 .idea/
 .DS_Store

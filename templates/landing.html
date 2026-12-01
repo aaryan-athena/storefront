@@ -29,7 +29,7 @@
           <a class="btn btn-ghost btn-lg" href="{{ url_for('programs') }}">Browse all {{ stats.programs }} programs</a>
         </div>
         <ul class="hero-trust anim-rise" style="--d:4">
-          <li>Free</li><li>No account</li><li>About 3 minutes</li><li>Answers not stored</li>
+          <li>Free account</li><li>About 3 minutes</li><li>Answers not stored</li>
         </ul>
       </div>
 
@@ -133,8 +133,8 @@
         </li>
         <li class="step-card" data-reveal style="--d:2">
           <span class="step-num">03</span>
-          <h3>Get a ranked shortlist</h3>
-          <p>Every match explains why it fits, what to confirm first, and roughly how many hours an application takes.</p>
+          <h3>Get a shortlist and a spending plan</h3>
+          <p>Every match explains why it fits and what to confirm first. Then see how to split the money, compared with similar businesses.</p>
         </li>
       </ol>
       <div class="steps-line" data-reveal aria-hidden="true"><span></span></div>
@@ -155,7 +155,7 @@
           ("pin", "Postal-code aware", "Your three-character postal prefix places you in the right city, region and rural or urban stream."),
           ("flag", "Grants before loans", "Non-repayable support comes first; public loans and private lenders are clearly labelled as repayable."),
           ("clock", "Honest about timing", "Programs that fit but are closed right now are listed separately so you can plan for the next intake."),
-          ("lock", "Private by design", "No sign-up and nothing stored. Your answers are evaluated once to produce your list, then discarded."),
+          ("lock", "Private by design", "Your account only signs you in. Your answers are evaluated to produce your list and plan, then discarded."),
         ] %}
         {% for icon, title, text in features %}
         <article class="feature" data-reveal style="--d:{{ loop.index0 % 3 }}">
@@ -182,7 +182,7 @@
         <p class="eyebrow eyebrow-dark">Coverage</p>
         <h2 class="display">From a Toronto patio grant to a Northern Ontario expansion fund.</h2>
         <p class="body-lg">Storefront covers City of Toronto incentives, Ottawa and other municipal programs, province-wide and regional
-          Ontario funds, federal programs and tax credits, and the main public and private lenders, for {{ stats.sectors }} kinds of business.</p>
+          Ontario funds, federal programs and tax credits, and the main public and private lenders, plus community improvement plans in {{ stats.places }} named Ontario communities, for {{ stats.sectors }} kinds of business.</p>
         <a class="text-cta" href="{{ url_for('programs') }}">Explore the full catalogue <span aria-hidden="true">&rarr;</span></a>
       </div>
       <div class="coverage-bars" data-reveal style="--d:1">
@@ -208,8 +208,9 @@
       <div class="faq" data-reveal>
         {% set faqs = [
           ("Does an eligible result mean I'll get the money?", "No. It means your answers are consistent with the program's published criteria. Nearly every program still needs an application or a tax filing, and some have budget caps or competitive review. Each result lists what to confirm before you apply."),
-          ("What happens to my answers?", "They're sent once to evaluate the rules and produce your list, then discarded. Nothing is saved on our side and there's no account. Your browser keeps them in this tab only, so a reload doesn't lose your progress."),
-          ("How current is the program information?", "Program rules were last reviewed on " ~ data_current_as_of ~ ". Intake windows open and close often, so always check the program's own page, which is linked from every result."),
+          ("What happens to my answers?", "They're sent once to evaluate the rules and produce your list, then discarded. Your account is used only to sign you in; your answers aren't saved on our side. Your browser keeps them in this tab only, so a reload doesn't lose your progress."),
+          ("What is the spending plan?", "After you see which programs fit, the spending plan suggests how to split the grant money across payroll, compliance, overhead, direct costs and discretionary spending, compared with what similar businesses in your industry spend."),
+          ("How current is the program information?", "Program sources were verified on " ~ sources_verified ~ ". Where a program publishes intake dates, Storefront works out whether it is open at the moment you check. Intakes still change, so confirm on the program's own page, which is linked from every result."),
           ("Why are loans listed separately?", "Loans must be repaid, usually with interest, so they're shown after grants, tax credits and rebates and clearly labelled. Private bank loans are listed last."),
           ("My business isn't in Toronto. Is this still useful?", "Yes. Provincial and federal programs apply across Ontario, and regional funds cover Eastern, Southwestern and Northern Ontario and rural communities. Your postal code routes you to the right ones."),
         ] %}
@@ -227,7 +228,7 @@
   <section class="cta-band">
     <div class="cta-inner" data-reveal>
       <h2 class="display display-light">See what your business qualifies for.</h2>
-      <p>Ten questions. {{ stats.programs }} programs. A shortlist ranked by what's worth your time.</p>
+      <p>Ten questions. {{ stats.programs }} programs. A shortlist ranked by what's worth your time, and a plan for spending it.</p>
       <a class="btn btn-gold btn-lg" href="{{ url_for('assess') }}">Start the assessment <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
     </div>
   </section>

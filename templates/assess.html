@@ -141,7 +141,7 @@
       </section>
 
       <div class="form-foot">
-        <p class="review-meta">Compared against {{ program_count }} programs &middot; rules last reviewed {{ data_current_as_of }} &middot; answers not stored.</p>
+        <p class="review-meta">Compared against {{ program_count }} programs &middot; sources verified {{ sources_verified }} &middot; answers not stored.</p>
         <button class="text-button" type="button" id="sf-reset">Clear answers</button>
       </div>
     </form>
@@ -203,7 +203,8 @@
       owner_age: {{ form.age_bands | tojson }},
       expenses: {{ form.expenses | tojson }}
     },
-    methodologyUrl: "{{ url_for('methodology') }}"
+    methodologyUrl: "{{ url_for('methodology') }}",
+    allocateUrl: "{{ url_for('allocate') }}"
   };
 </script>
 <script src="{{ url_for('static', filename='js/storefront.js') }}" defer></script>
